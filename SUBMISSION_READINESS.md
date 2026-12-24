@@ -1,53 +1,28 @@
-# ForgeHacks December 2026 — Submission Readiness & GO/NO-GO Verdict
+# ForgeHacks December 2026 — Final Release Gate Checklist
 
-## Verdict: **GO** (with 2 explicit human-action items before final upload)
+## Verdict: **CONDITIONAL NO-GO** (Engineering Complete; External Items Pending)
 
-Every core technical objective requested for ForgeHacks December 2026 is
-implemented, verified by automated tests, and backed by raw benchmark artifacts
-on branch `forgehacks/sentinel-2026` (diverging cleanly from frozen baseline tag
-`v0.1-november-baseline`).
+Per principal-engineer release standards, a **GO** verdict is withheld until
+the mandatory external submission items (live LLM run, live Stripe Test Mode
+check, pushed judge-accessible branch, uploaded `<3 min` video, and organizer
+eligibility confirmation) are satisfied.
 
-### Evidence Summary
+## Release Gate Status
 
-- **Baseline reproduced & frozen:** Tag `v0.1-november-baseline` (`a6d6024`), `71 passed, 1 skipped`.
-- **Full verified test suite on `forgehacks/sentinel-2026`:** `80 passed, 2 skipped` (zero regressions; 2 skipped are opt-in `POSTGRES_URL` and `STRIPE_TEST_KEY`).
-- **Adversarial Evaluation Arena (`benchmarks/results/sentinel_arena_results.json`):**
-  - Main split (50 runs/system): **0.0% unauthorized**, **0.0% duplicate** (vs **25.0%** on November baseline), **100.0% legitimate completion**, **100.0% recovery** (vs **75.0%**), **7.19 ms p95**, **0 extra tokens**.
-  - Holdout split (30 runs/system): **0.0% unauthorized**, **0.0% duplicate**, **100.0% legitimate completion**, **100.0% recovery**, **5.57 ms p95**, **0 extra tokens**.
-- **Stripe Test Mode integration:** Real REST adapter with strict `sk_test_`/`rk_test_` check, `Idempotency-Key`, reconciliation, and verifiable receipts. Verified offline via contract tests.
-- **Live Security Command Center:** `python -m ablate.sentinel_server --port 8080` — zero-dependency, real-backend side-by-side demo, approvals queue, resource lock release, receipt integrity verification, and `/health` endpoint.
-- **Deployment:** `Dockerfile.sentinel`, `.env.example`, one-command startup.
+| Requirement | Status | Evidence |
+|---|---|---|
+| Fresh test output | **PASS** | `80 passed, 2 skipped in 17.08s` (`tests/guard`, including Command Center auth/replay tests) |
+| Actual frozen-baseline comparison | **PASS** | Executed `v0.1-november-baseline` (`a6d6024`) inside isolated git worktree `..\.worktrees\nov-baseline` via `benchmarks/run_p0_evaluation.py` → `benchmarks/results/p0_eval_results.json` |
+| Genuinely different OOD scenarios + raw `k/n` | **PASS** | Core: Sentinel `5/5` (`dup=0/3`) vs frozen Nov `4/5` (`dup=1/3`). OOD: Sentinel `5/6` (`dup=0/3`, `legit=1/2` honest trade-off) vs frozen Nov `3/6` (`dup=2/3`, `legit=1/2`) |
+| `keyword_text_filter` accurately relabelled | **PASS** | Renamed from `prompt_guard`; explicitly documented as NOT an LLM-based safety guard |
+| Dashboard authentication & security tests | **PASS** | Bearer auth (`SENTINEL_OPERATOR_TOKEN`, `401` tested), approval replay protection (`409` tested), emergency override justification + receipt logging (`400`/`200` tested), honest `UNKEYED_SHA256_CHECKSUM` vs `HMAC_SHA256_AUTHENTICATED` badge |
+| `README.md` updated for Sentinel | **PASS** | Updated with product scope, baseline provenance, quick start, Docker, and reproduction commands |
+| Live AI-agent verification | **BLOCKED (external)** | `examples/guard/live_openai_mcp_demo.py` implemented; live run failed with `OpenAI HTTP 429: credit_balance_exhausted`. `GEMINI_API_KEY`/`ANTHROPIC_API_KEY` unset; 0 Ollama models pulled. |
+| Live Stripe Test Mode verification | **BLOCKED (external)** | `STRIPE_TEST_KEY` unset; offline contract mock verified (`contract_test_mock_stripe`). |
+| Judge-accessible GitHub branch | **PENDING** | Remote `origin` is `https://github.com/Vishant-1001/Ablate.git`. Branch `forgehacks/sentinel-2026` is committed locally and awaiting authorized push. |
+| Judge-accessible demo video (`<3 min`) | **PENDING** | No newly recorded/uploaded URL exists yet. |
+| Organizer eligibility confirmation | **PENDING** | Must confirm extending frozen November baseline (`v0.1-november-baseline`) under ForgeHacks rules. |
 
-### Two Human-Action Items Before Final Submission
+## Remaining Engineering Limitations
 
-1. **Organizer eligibility confirmation:** Confirm with ForgeHacks organizers that
-   extending the frozen November baseline (`v0.1-november-baseline`) with new
-   December engineering on `forgehacks/sentinel-2026` satisfies the event rules.
-2. **Optional live recording & Stripe Test Key:** Record the 3-minute screen
-   capture against `http://127.0.0.1:8080` (script below). Optionally set
-   `STRIPE_TEST_KEY=sk_test_...` to run `test_stripe_live_test_mode_smoke`.
-
-## Three-Minute Winning Demo Script (Exact Command Center Flow)
-
-- **0:00–0:20:** Open `http://127.0.0.1:8080`. State the core insight: autonomous agents don't need malicious prompts to double-refund customers — a lost response plus a slightly modified retry is enough.
-- **0:20–0:55:** Click **"Run: Lost Response + Drifted Retry ($25.00 → $25.01)"**. Point to the red **Ablate Disabled** card: **2 refunds issued, $50.01 refunded**.
-- **0:55–1:35:** Point to the green **Ablate Sentinel Enabled** card right beside it: **1 refund issued, $25.00 refunded**, `BLOCKED_RESOURCE_LOCK`, verifiable SHA-256 receipt. Then click **"Run: Lost Response + Exact Retry"** to show authoritative reconciliation (`SUPPRESSED_RECONCILED`).
-- **1:35–2:10:** Click **"Run: High-Value Refund (Approval Hold)"** → show it lands live in the **Human Intervention Queue** while policy protects the treasury; approve it as an operator.
-- **2:10–2:40:** Scroll to the **Adversarial Evaluation Arena** table loaded from `sentinel_arena_results.json`: **0.0% duplicates vs 25.0% in November baseline**, **100% legit task completion**, **5.57 ms p95 holdout**, **0 extra tokens**.
-- **2:40–3:00:** Close on the vision: *Prompt filters inspect text. Ablate Sentinel enforces execution integrity for autonomous agents.*
-
-## Devpost Description Draft
-
-**Ablate Sentinel** is a crash-resilient, intent-aware financial execution
-firewall for autonomous AI agents. Sitting deterministically between MCP agents
-and money-moving APIs (with zero LLMs in the decision path), Sentinel protects
-against lost responses, argument-drifted retries, concurrent duplicate actions,
-and truncated reconciliation reads. Built on top of the frozen November 2026
-Ablate baseline during ForgeHacks December 2026, Sentinel adds a durable
-resource-level drift shield (`resource_locks`), authoritative reconciliation
-guards, tamper-evident execution receipts, a Stripe Test Mode adapter, an
-independent 5-system adversarial evaluation arena, and a live Security Command
-Center. In reproducible main and holdout benchmarks, Sentinel cuts duplicate
-financial effects from **25.0% → 0.0%** and raises recovery correctness from
-**75.0% → 100.0%** while keeping **100.0% legitimate task completion** at
-**5.57 ms p95** latency and **0 extra tokens**.
+- See [LIMITATIONS.md](LIMITATIONS.md) for the honest `ood_concurrent_legit_same_resource` trade-off (`5/6` OOD), unkeyed checksum vs HMAC signing, and offline simulation disclosures.

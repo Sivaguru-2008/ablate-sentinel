@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import json
 import os
+import secrets
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -55,7 +56,12 @@ BENCH_RESULTS_PATH = (
 class SentinelRuntime:
     """Thread-safe container backing the Live Security Command Center."""
 
-    def __init__(self, db_path: str | Path) -> None:
+    def __init__(
+        self,
+        db_path: str | Path,
+        *,
+        operator_token: str | None = None,
+    ) -> None:
         self.db_path = str(db_path)
         self.lock = threading.RLock()
         self.store = SqliteStore(self.db_path)
@@ -63,6 +69,13 @@ class SentinelRuntime:
         self.approvals = SqliteApprovalQueue(self.db_path)
         self.receipts = ReceiptStore(self.db_path)
         self.started_at = time.time()
+        # Operator bearer token for mutating endpoints (approvals, emergency lock release).
+        # Never runs unauthenticated: falls back to a fresh CSPRNG token if env var is unset.
+        env_tok = os.environ.get("SENTINEL_OPERATOR_TOKEN")
+        self.operator_token = operator_token or env_tok or secrets.token_urlsafe(32)
+        self.token_source = (
+            "configured" if (operator_token or env_tok) else "ephemeral_generated"
+        )
         self.config = GuardConfig(
             mode=GuardMode.ENFORCE,
             tenant="sentinel_demo",
@@ -559,9 +572,13 @@ async function refresh() {
   document.getElementById('k-locks').textContent = data.counts.active_locks;
 
   const badge = document.getElementById('integrity-badge');
-  badge.textContent = data.receipt_integrity.valid
-    ? `Receipt Chain Valid (${data.receipt_integrity.checked} verified)`
-    : 'RECEIPT TAMPER DETECTED';
+  if (!data.receipt_integrity.valid) {
+    badge.textContent = 'RECEIPT TAMPER DETECTED';
+  } else if (data.receipt_integrity.authenticated) {
+    badge.textContent = `HMAC-SHA256 Authenticated (${data.receipt_integrity.checked})`;
+  } else {
+    badge.textContent = `Unkeyed SHA-256 Checksum (${data.receipt_integrity.checked} — unauthenticated)`;
+  }
 
   const ab = document.getElementById('approvals-body');
   ab.innerHTML = data.approvals.length ? data.approvals.map(a => `
@@ -634,12 +651,28 @@ async function runDemo(scenario) {
 }
 
 async function decide(id, action) {
-  await fetch(`/api/approvals/${id}/${action}`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({approver:'operator@sentinel'})});
+  const token = window.prompt('Enter SENTINEL_OPERATOR_TOKEN (Bearer token):');
+  if (!token) return;
+  const res = await fetch(`/api/approvals/${id}/${action}`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json', 'Authorization': `Bearer ${token}`},
+    body: JSON.stringify({approver:'operator@sentinel'})
+  });
+  if (!res.ok) { const err = await res.json(); alert(`Rejected (${res.status}): ${err.error || err.message}`); }
   await refresh();
 }
 
 async function releaseLock(key) {
-  await fetch('/api/locks/release', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({resource_key: key})});
+  const token = window.prompt('Enter SENTINEL_OPERATOR_TOKEN (Bearer token):');
+  if (!token) return;
+  const reason = window.prompt('Emergency override justification (>= 10 chars, confirming upstream check):');
+  if (!reason) return;
+  const res = await fetch('/api/locks/release', {
+    method:'POST',
+    headers:{'Content-Type':'application/json', 'Authorization': `Bearer ${token}`},
+    body: JSON.stringify({resource_key: key, emergency_override: true, reason, operator: 'operator@sentinel'})
+  });
+  if (!res.ok) { const err = await res.json(); alert(`Rejected (${res.status}): ${err.message || err.error}`); }
   await refresh();
 }
 
@@ -697,6 +730,25 @@ def make_handler(runtime: SentinelRuntime) -> type[BaseHTTPRequestHandler]:
                 return
             self._send_json(404, {"error": "not found"})
 
+        def _is_authorized(self) -> bool:
+            auth = self.headers.get("Authorization", "")
+            if not auth.startswith("Bearer "):
+                return False
+            token = auth[len("Bearer ") :].strip()
+            return bool(token) and secrets.compare_digest(token, runtime.operator_token)
+
+        def _require_operator(self) -> bool:
+            if not self._is_authorized():
+                self._send_json(
+                    401,
+                    {
+                        "error": "unauthorized",
+                        "message": "Valid Authorization: Bearer <SENTINEL_OPERATOR_TOKEN> required.",
+                    },
+                )
+                return False
+            return True
+
         def do_POST(self) -> None:
             parsed = urlparse(self.path)
             body = self._read_json()
@@ -706,20 +758,86 @@ def make_handler(runtime: SentinelRuntime) -> type[BaseHTTPRequestHandler]:
                 self._send_json(200, result)
                 return
             if parsed.path == "/api/locks/release":
-                key = str(body.get("resource_key", ""))
+                if not self._require_operator():
+                    return
+                key = str(body.get("resource_key", "")).strip()
+                reason = str(body.get("reason", "")).strip()
+                emergency_override = bool(body.get("emergency_override", False))
+                operator = str(body.get("operator", "operator")).strip() or "operator"
                 if not key:
                     self._send_json(400, {"error": "resource_key required"})
                     return
+                if not emergency_override or len(reason) < 10:
+                    self._send_json(
+                        400,
+                        {
+                            "error": "emergency_override_required",
+                            "message": (
+                                "Releasing an unresolved resource lock requires "
+                                "emergency_override=true and reason (>= 10 characters)."
+                            ),
+                        },
+                    )
+                    return
                 with runtime.lock:
+                    existing = [
+                        l for l in runtime.store.list_resource_locks() if l["resource_key"] == key
+                    ]
+                    if not existing:
+                        self._send_json(404, {"error": "lock_not_found"})
+                        return
+                    lock_row = existing[0]
                     runtime.store.release_resource_lock(key)
-                self._send_json(200, {"released": True, "resource_key": key})
+                    rcpt = build_receipt(
+                        ts=time.time(),
+                        tenant=str(lock_row.get("scope_key", "operator")),
+                        session="command_center",
+                        run_id=None,
+                        tool=str(lock_row.get("tool", "unknown")),
+                        effect_class="IRREVERSIBLE",
+                        effect_identity=str(lock_row.get("effect_identity", "")),
+                        resource_key=key,
+                        args_hash=str(lock_row.get("args_hash", "")),
+                        state_before=str(lock_row.get("state", "AMBIGUOUS")),
+                        state_after="MANUALLY_RELEASED",
+                        decision="MANUAL_LOCK_RELEASE",
+                        approver=operator,
+                        evidence_summary=f"emergency_override: {reason}",
+                    )
+                    runtime.receipts.append(rcpt)
+                self._send_json(
+                    200,
+                    {
+                        "released": True,
+                        "resource_key": key,
+                        "operator": operator,
+                        "receipt_id": rcpt.receipt_id,
+                    },
+                )
                 return
             if parsed.path.startswith("/api/approvals/"):
                 parts = parsed.path.strip("/").split("/")
                 if len(parts) == 4 and parts[3] in ("approve", "reject"):
+                    if not self._require_operator():
+                        return
                     apr_id, action = parts[2], parts[3]
-                    approver = str(body.get("approver", "operator"))
+                    approver = str(body.get("approver", "operator")).strip() or "operator"
                     with runtime.lock:
+                        existing = runtime.approvals.get(apr_id)
+                        if existing is None:
+                            self._send_json(404, {"error": "approval not found"})
+                            return
+                        # Reject replay/re-decision on any non-PENDING approval.
+                        if existing.status != ApprovalStatus.PENDING:
+                            self._send_json(
+                                409,
+                                {
+                                    "error": "approval_already_decided",
+                                    "status": existing.status.value,
+                                    "decided_by": existing.decided_by,
+                                },
+                            )
+                            return
                         rec = (
                             runtime.approvals.approve(apr_id, approver=approver, now=time.time())
                             if action == "approve"
@@ -728,7 +846,16 @@ def make_handler(runtime: SentinelRuntime) -> type[BaseHTTPRequestHandler]:
                     if rec is None:
                         self._send_json(404, {"error": "approval not found"})
                         return
-                    self._send_json(200, {"id": rec.id, "status": rec.status.value, "decided_by": rec.decided_by})
+                    if rec.status == ApprovalStatus.EXPIRED:
+                        self._send_json(
+                            409,
+                            {"error": "approval_expired", "status": rec.status.value},
+                        )
+                        return
+                    self._send_json(
+                        200,
+                        {"id": rec.id, "status": rec.status.value, "decided_by": rec.decided_by},
+                    )
                     return
             self._send_json(404, {"error": "not found"})
 
@@ -745,6 +872,11 @@ def main() -> None:
     runtime = SentinelRuntime(args.db)
     server = ThreadingHTTPServer((args.host, args.port), make_handler(runtime))
     print(f"Ablate Sentinel Command Center running at http://{args.host}:{args.port}")
+    if runtime.token_source == "ephemeral_generated":
+        print(
+            "[SECURITY] SENTINEL_OPERATOR_TOKEN was unset; generated ephemeral operator token:\n"
+            f"  SENTINEL_OPERATOR_TOKEN={runtime.operator_token}"
+        )
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -1,30 +1,33 @@
 # Known Limitations (Honest Disclosure)
 
-1. **Stripe live credentials unavailable in this environment.**
-   `STRIPE_TEST_KEY` was not configured during this build session. The Stripe
-   adapter (`ablate/guard/integrations/stripe_adapter.py`) targets the official
-   Stripe REST API (`/v1/refunds`) and enforces `sk_test_`/`rk_test_`, but its
-   automated verification in CI/local ran against a local HTTP mock server
-   speaking the Stripe REST contract (`mode_label="contract_test_mock_stripe"`).
-   The opt-in live smoke test skips cleanly when `STRIPE_TEST_KEY` is unset.
+1. **Stripe live Test Mode verification not executed.**
+   `STRIPE_TEST_KEY` was unset in this environment. The adapter
+   (`ablate/guard/integrations/stripe_adapter.py`) uses the official Stripe REST
+   API and enforces `sk_test_`/`rk_test_`, but automated verification ran against
+   a local HTTP mock server implementing the Stripe REST contract
+   (`contract_test_mock_stripe`).
 
-2. **Adversarial Arena uses a simulated billing world.**
-   All benchmark metrics in `BENCHMARK_RESULTS.md` come from deterministic
-   runs against `BillingWorld` (offline). They demonstrate execution-layer
-   semantics, not production traffic distributions.
+2. **Live LLM MCP execution not completed (quota exhausted).**
+   A real OpenAI MCP agent harness exists at `examples/guard/live_openai_mcp_demo.py`.
+   Executing it with `OPENAI_API_KEY` returned `HTTP 429: credit_balance_exhausted`.
+   `GEMINI_API_KEY`, `GOOGLE_API_KEY`, and `ANTHROPIC_API_KEY` are unset, and
+   `ollama list` showed 0 pulled local models. No scripted run is claimed as a
+   live LLM execution.
 
-3. **Exact-once boundary.**
-   When sitting in front of a third-party MCP server that does not accept
-   per-call idempotency keys, exactly-once relies on Sentinel's fence,
-   `resource_locks` drift shield, and authoritative read-tool reconciliation.
+3. **Safety-vs-concurrency trade-off on same-resource writes.**
+   In `ood_concurrent_legit_same_resource`, Ablate Sentinel conservatively
+   blocked a simultaneous distinct partial refund (`$12.00`) on the same
+   `payment_intent` while a `$10.00` refund was in flight (`BLOCKED_RESOURCE_LOCK`).
+   This is preserved as an honest failure (`5/6` OOD) — callers must serialize or
+   retry after the first partial refund completes.
 
-4. **Approval record schema.**
-   The existing `approvals` table in SQLite does not yet store a separate
-   `tenant` or `args_hash` column (it binds via the SHA-256 `identity` key).
-   Adding explicit `tenant` + `args_hash` columns is recommended before
-   multi-tenant production exposure.
+4. **Receipt authenticity depends on key configuration.**
+   Without `ABLATE_RECEIPT_SECRET`, receipts use an **`UNKEYED_SHA256_CHECKSUM`**
+   (detects accidental corruption, **not** authenticated against an attacker who
+   can recompute hashes). Configure `ABLATE_RECEIPT_SECRET` for
+   **`HMAC_SHA256_AUTHENTICATED`** verification.
 
-5. **Demo video artifact.**
-   No `.mp4` was freshly recorded during this headless session; a timed
-   3-minute winning demo script is provided in `SUBMISSION_READINESS.md`
-   matching the live Command Center buttons.
+5. **Public GitHub branch, demo video, and organizer eligibility pending.**
+   `forgehacks/sentinel-2026` has not yet been pushed to `origin` in this
+   session, no fresh `<3 min` demo video has been uploaded/verified, and
+   organizer confirmation of the existing-project rule is pending.

@@ -305,13 +305,17 @@ class ReceiptStore:
     def verify_all(
         self, *, tenant: str | None = None, signing_key: str | None = None
     ) -> dict[str, Any]:
+        key = signing_key if signing_key is not None else os.environ.get("ABLATE_RECEIPT_SECRET")
+        integrity_mode = "HMAC_SHA256_AUTHENTICATED" if key else "UNKEYED_SHA256_CHECKSUM"
         receipts = self.list_receipts(tenant=tenant, limit=10000)
         invalid: list[str] = []
         for r in receipts:
-            if not r.verify(signing_key=signing_key):
+            if not r.verify(signing_key=key):
                 invalid.append(r.receipt_id)
         return {
             "valid": len(invalid) == 0,
             "checked": len(receipts),
             "invalid_ids": invalid,
+            "integrity_mode": integrity_mode,
+            "authenticated": bool(key),
         }

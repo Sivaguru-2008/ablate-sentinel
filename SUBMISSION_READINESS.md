@@ -17,7 +17,7 @@ eligibility confirmation) are satisfied.
 | `keyword_text_filter` accurately relabelled | **PASS** | Renamed from `prompt_guard`; explicitly documented as NOT an LLM-based safety guard |
 | Dashboard authentication & security tests | **PASS** | Bearer auth (`SENTINEL_OPERATOR_TOKEN`, `401` tested), approval replay protection (`409` tested), emergency override justification + receipt logging (`400`/`200` tested), honest `UNKEYED_SHA256_CHECKSUM` vs `HMAC_SHA256_AUTHENTICATED` badge |
 | `README.md` updated for Sentinel | **PASS** | Updated with product scope, baseline provenance, quick start, Docker, and reproduction commands |
-| Live AI-agent verification | **BLOCKED (external)** | `examples/guard/live_openai_mcp_demo.py` implemented; live run failed with `OpenAI HTTP 429: credit_balance_exhausted`. `GEMINI_API_KEY`/`ANTHROPIC_API_KEY` unset; 0 Ollama models pulled. |
+| Live AI-agent verification | **PASS** | Executed real Google Gemini (`gemini-flash-lite-latest`) through MCP (`examples/guard/live_gemini_mcp_demo.py` → `benchmarks/results/live_gemini_mcp_results.json`). Unprotected: `2` refunds (`$30.00`, `1374` tokens). Sentinel: `1` refund (`$15.00`, `SUPPRESSED_RECONCILED`, `re_0001`, `1353` tokens). |
 | Live Stripe Test Mode verification | **BLOCKED (external)** | `STRIPE_TEST_KEY` unset; offline contract mock verified (`contract_test_mock_stripe`). |
 | Judge-accessible GitHub branch | **PENDING** | Remote `origin` is `https://github.com/Vishant-1001/Ablate.git`. Branch `forgehacks/sentinel-2026` is committed locally and awaiting authorized push. |
 | Judge-accessible demo video (`<3 min`) | **PENDING** | No newly recorded/uploaded URL exists yet. |

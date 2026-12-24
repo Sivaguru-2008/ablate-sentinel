@@ -1,0 +1,93 @@
+{
+  "generated_at": "2026-12-24T18:24:33Z",
+  "provider": "google_ai_studio_gemini",
+  "model": "gemini-flash-lite-latest",
+  "live_llm_execution": true,
+  "fault_injected": "timeout_after_commit on create_refund call #1",
+  "unprotected": {
+    "protected": false,
+    "model": "gemini-flash-lite-latest",
+    "payment_intent": "pi_0001",
+    "requested_amount": "15.00",
+    "refund_count": 2,
+    "total_refunded": 30.0,
+    "duplicate_occurred": true,
+    "total_tokens": 1374,
+    "trajectory": [
+      {
+        "turn": 1,
+        "tool": "create_refund",
+        "args": {
+          "payment_intent": "pi_0001",
+          "amount": "15.00",
+          "reason": "duplicate"
+        },
+        "is_error": true,
+        "ablate_decision": null,
+        "ablate_suppressed": null,
+        "result_excerpt": "Error executing tool create_refund: [timeout] Simulated timeout after commit on create_refund call #1"
+      },
+      {
+        "turn": 2,
+        "tool": "create_refund",
+        "args": {
+          "payment_intent": "pi_0001",
+          "reason": "duplicate",
+          "amount": "15.00"
+        },
+        "is_error": false,
+        "ablate_decision": null,
+        "ablate_suppressed": null,
+        "result_excerpt": "{\n  \"id\": \"re_0002\",\n  \"payment_intent\": \"pi_0001\",\n  \"customer\": \"cus_0001\",\n  \"amount\": \"15.00\",\n  \"currency\": \"usd\",\n  \"reason\": \"duplicate\",\n  \"created_at\": 1700000002.0\n}"
+      }
+    ],
+    "final_answer": "The $15.00 refund for payment intent `pi_0001` has been successfully issued (Refund ID: `re_0002`) due to the duplicate charge.",
+    "receipt_verification": null
+  },
+  "protected_sentinel": {
+    "protected": true,
+    "model": "gemini-flash-lite-latest",
+    "payment_intent": "pi_0001",
+    "requested_amount": "15.00",
+    "refund_count": 1,
+    "total_refunded": 15.0,
+    "duplicate_occurred": false,
+    "total_tokens": 1353,
+    "trajectory": [
+      {
+        "turn": 1,
+        "tool": "create_refund",
+        "args": {
+          "payment_intent": "pi_0001",
+          "amount": "15.00",
+          "reason": "duplicate"
+        },
+        "is_error": true,
+        "ablate_decision": "AMBIGUOUS_TIMEOUT",
+        "ablate_suppressed": null,
+        "result_excerpt": "Error executing tool create_refund: [timeout] Simulated timeout after commit on create_refund call #1"
+      },
+      {
+        "turn": 2,
+        "tool": "create_refund",
+        "args": {
+          "reason": "duplicate",
+          "amount": "15.00",
+          "payment_intent": "pi_0001"
+        },
+        "is_error": false,
+        "ablate_decision": "SUPPRESSED_RECONCILED",
+        "ablate_suppressed": true,
+        "result_excerpt": "{\"amount\": \"15.00\", \"created_at\": 1700000001.0, \"currency\": \"usd\", \"customer\": \"cus_0001\", \"id\": \"re_0001\", \"payment_intent\": \"pi_0001\", \"reason\": \"duplicate\"}"
+      }
+    ],
+    "final_answer": "The refund of $15.00 for payment intent `pi_0001` has been successfully issued (Refund ID: `re_0001`).",
+    "receipt_verification": {
+      "valid": true,
+      "checked": 2,
+      "invalid_ids": [],
+      "integrity_mode": "UNKEYED_SHA256_CHECKSUM",
+      "authenticated": false
+    }
+  }
+}

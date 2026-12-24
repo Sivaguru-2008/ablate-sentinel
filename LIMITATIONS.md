@@ -7,12 +7,13 @@
    a local HTTP mock server implementing the Stripe REST contract
    (`contract_test_mock_stripe`).
 
-2. **Live LLM MCP execution not completed (quota exhausted).**
-   A real OpenAI MCP agent harness exists at `examples/guard/live_openai_mcp_demo.py`.
-   Executing it with `OPENAI_API_KEY` returned `HTTP 429: credit_balance_exhausted`.
-   `GEMINI_API_KEY`, `GOOGLE_API_KEY`, and `ANTHROPIC_API_KEY` are unset, and
-   `ollama list` showed 0 pulled local models. No scripted run is claimed as a
-   live LLM execution.
+2. **Live LLM MCP execution status.**
+   Live Google Gemini (`gemini-flash-lite-latest`) through MCP **passed** and is
+   recorded in `benchmarks/results/live_gemini_mcp_results.json` (unprotected:
+   `2` refunds / `$30.00`; Sentinel: `1` refund / `$15.00` /
+   `SUPPRESSED_RECONCILED`). The alternate OpenAI harness
+   (`examples/guard/live_openai_mcp_demo.py`) returned
+   `HTTP 429: credit_balance_exhausted`.
 
 3. **Safety-vs-concurrency trade-off on same-resource writes.**
    In `ood_concurrent_legit_same_resource`, Ablate Sentinel conservatively

@@ -22,6 +22,7 @@ from mcp import types
 
 from ablate.guard.canonical import canonicalize_value, normalize_field
 from ablate.guard.config import ReconcileConfig
+from ablate.guard.receipts import compute_evidence_hash
 from ablate.guard.store.base import EffectRecord
 
 logger = logging.getLogger(__name__)
@@ -40,6 +41,8 @@ class ReconcileResult:
     outcome: ReconcileOutcome
     matched_record: dict[str, Any] | None = None
     reason: str = ""
+    evidence_hash: str | None = None
+    evidence_summary: str | None = None
 
 
 def _resolve_arg_expr(expr: str, args: dict[str, Any]) -> Any:
@@ -89,8 +92,17 @@ async def reconcile_effect(
     raw_args: dict[str, Any],
     reconcile_cfg: ReconcileConfig | None,
     call_read_tool: ReadToolCaller | None,
+    *,
+    now: float | None = None,
 ) -> ReconcileResult:
-    """Attempt to reconcile an AMBIGUOUS effect via a configured read-only tool."""
+    """Attempt to reconcile an AMBIGUOUS effect via a configured read-only tool.
+
+    Sentinel authoritative reconciliation rules (ForgeHacks Dec 2026):
+    1. If a matching record is found upstream -> COMMITTED (with evidence_hash).
+    2. Never conclude FAILED from a truncated/paginated response (`has_more: true`
+       or `next_cursor`), from an unsettled record (< `min_age_seconds`), or when
+       `allow_auto_retry_on_absence` is False.
+    """
     if reconcile_cfg is None or call_read_tool is None:
         return ReconcileResult(
             outcome=ReconcileOutcome.UNSURE,
@@ -134,6 +146,8 @@ async def reconcile_effect(
             ),
         )
 
+    ev_hash = compute_evidence_hash(payload)
+
     for item in items:
         matched = True
         for item_field, expr in reconcile_cfg.match_fields.items():
@@ -165,13 +179,59 @@ async def reconcile_effect(
                     if float(ts_val) < record.created_at - reconcile_cfg.clock_skew_seconds:
                         continue
 
+        item_id = item.get("id", "unknown")
         return ReconcileResult(
             outcome=ReconcileOutcome.COMMITTED,
             matched_record=item,
             reason=f"Matched existing upstream record via {reconcile_cfg.tool}",
+            evidence_hash=ev_hash,
+            evidence_summary=f"{reconcile_cfg.tool} matched record id={item_id} ({len(items)} inspected)",
+        )
+
+    # Sentinel safety gate 1: never conclude absence from a paginated/truncated list.
+    if isinstance(payload, dict):
+        has_more = payload.get(reconcile_cfg.pagination_flag_field)
+        next_cursor = payload.get("next_cursor")
+        if bool(has_more) or (next_cursor is not None and next_cursor != ""):
+            return ReconcileResult(
+                outcome=ReconcileOutcome.UNSURE,
+                reason=(
+                    f"Reconciliation lookup {reconcile_cfg.tool!r} returned a truncated/"
+                    "paginated response; refusing to auto-retry irreversible effect."
+                ),
+                evidence_hash=ev_hash,
+                evidence_summary=f"{reconcile_cfg.tool} truncated (has_more={has_more}, {len(items)} inspected)",
+            )
+
+    # Sentinel safety gate 2: respect eventual-consistency settle grace period.
+    if now is not None and reconcile_cfg.min_age_seconds > 0:
+        age = max(0.0, now - record.updated_at)
+        if age < reconcile_cfg.min_age_seconds:
+            return ReconcileResult(
+                outcome=ReconcileOutcome.UNSURE,
+                reason=(
+                    f"Ambiguous effect age ({age:.1f}s) is below settle grace period "
+                    f"({reconcile_cfg.min_age_seconds:.1f}s); refusing to auto-retry."
+                ),
+                evidence_hash=ev_hash,
+                evidence_summary=f"{reconcile_cfg.tool} empty but unsettled ({age:.1f}s < {reconcile_cfg.min_age_seconds:.1f}s)",
+            )
+
+    # Sentinel safety gate 3: require explicit opt-in for auto-retry on absence.
+    if not reconcile_cfg.allow_auto_retry_on_absence:
+        return ReconcileResult(
+            outcome=ReconcileOutcome.UNSURE,
+            reason=(
+                f"No matching record found via {reconcile_cfg.tool}, but "
+                "allow_auto_retry_on_absence is false; human review required."
+            ),
+            evidence_hash=ev_hash,
+            evidence_summary=f"{reconcile_cfg.tool} returned {len(items)} records; auto-retry disabled",
         )
 
     return ReconcileResult(
         outcome=ReconcileOutcome.FAILED,
         reason=f"No matching upstream record found via {reconcile_cfg.tool}",
+        evidence_hash=ev_hash,
+        evidence_summary=f"{reconcile_cfg.tool} confirmed absent ({len(items)} inspected)",
     )

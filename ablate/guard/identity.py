@@ -19,6 +19,21 @@ DEFAULT_EXCLUDED_FREE_TEXT_FIELDS: frozenset[str] = frozenset(
     {"reason", "memo", "description"}
 )
 
+# Canonical resource identifier fields used by Ablate Sentinel's drift shield
+# when an explicit `resource_keys` list is not configured on a tool.
+DEFAULT_RESOURCE_KEY_FIELDS: tuple[str, ...] = (
+    "payment_intent",
+    "payment_intent_id",
+    "charge",
+    "charge_id",
+    "invoice",
+    "invoice_id",
+    "subscription",
+    "subscription_id",
+    "order_id",
+    "transfer_group",
+)
+
 
 @dataclass(frozen=True)
 class CallContext:
@@ -38,6 +53,7 @@ class EffectIdentity:
     args_canonical: str
     args_hash: str
     window_seconds: float
+    resource_key: str | None = None
 
 
 def _resolve_scope_key(scope: IdentityScope, ctx: CallContext) -> str:
@@ -47,6 +63,35 @@ def _resolve_scope_key(scope: IdentityScope, ctx: CallContext) -> str:
         run_part = ctx.run_id if ctx.run_id else ctx.session_id
         return f"run:{ctx.tenant}:{run_part}"
     return f"session:{ctx.tenant}:{ctx.session_id}"
+
+
+def compute_resource_key(
+    tool_name: str,
+    raw_args: dict[str, Any],
+    scope_key: str,
+    id_cfg: IdentityConfig,
+) -> str | None:
+    """Compute a resource-level lock key (e.g. scope + tool + payment_intent).
+
+    Unlike `identity`, this deliberately excludes amount/currency/reason so that
+    an agent retry with *drifted arguments* against an IN_FLIGHT or AMBIGUOUS
+    irreversible transaction still collides with the unresolved lock.
+    """
+    selected: dict[str, Any] = {}
+    if id_cfg.resource_keys is not None:
+        for key in id_cfg.resource_keys:
+            if key in raw_args and raw_args[key] is not None:
+                selected[key] = raw_args[key]
+    else:
+        for key in DEFAULT_RESOURCE_KEY_FIELDS:
+            if key in raw_args and raw_args[key] is not None:
+                selected[key] = raw_args[key]
+                break
+    if not selected:
+        return None
+    resource_canonical = canonical_json(selected)
+    preimage = f"res|{scope_key}|{tool_name}|{resource_canonical}".encode()
+    return hashlib.sha256(preimage).hexdigest()
 
 
 def compute_effect_identity(
@@ -86,6 +131,7 @@ def compute_effect_identity(
     args_hash = hashlib.sha256(args_canonical.encode()).hexdigest()
     preimage = f"{scope_key}|{tool_name}|{args_canonical}".encode()
     identity = hashlib.sha256(preimage).hexdigest()
+    resource_key = compute_resource_key(tool_name, raw_args, scope_key, id_cfg)
 
     return EffectIdentity(
         identity=identity,
@@ -94,4 +140,5 @@ def compute_effect_identity(
         args_canonical=args_canonical,
         args_hash=args_hash,
         window_seconds=id_cfg.window_seconds,
+        resource_key=resource_key,
     )

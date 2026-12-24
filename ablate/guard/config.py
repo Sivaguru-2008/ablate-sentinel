@@ -141,6 +141,7 @@ class IdentityConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     keys: list[str] | None = None
+    resource_keys: list[str] | None = None
     normalize: dict[str, str] = Field(default_factory=dict)
     scope: IdentityScope = IdentityScope.SESSION
     window: str = "10m"
@@ -157,7 +158,7 @@ class IdentityConfig(BaseModel):
 
 
 class ReconcileConfig(BaseModel):
-    """Per-tool reconciliation config for resolving AMBIGUOUS effects (M3.6)."""
+    """Per-tool reconciliation config for resolving AMBIGUOUS effects (M3.6 + Sentinel)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -168,6 +169,10 @@ class ReconcileConfig(BaseModel):
     normalize: dict[str, str] = Field(default_factory=dict)
     created_after_field: str | None = "created_at"
     clock_skew_seconds: float = Field(default=5.0, ge=0)
+    # Sentinel authoritative reconciliation guards (ForgeHacks Dec 2026)
+    min_age_seconds: float = Field(default=0.0, ge=0)
+    allow_auto_retry_on_absence: bool = True
+    pagination_flag_field: str = "has_more"
 
 
 class StoreConfig(BaseModel):
@@ -257,6 +262,8 @@ class GuardConfig(BaseModel):
     block_poisoned_manifests: bool = False
     pinned_manifests: dict[str, str] = Field(default_factory=dict)
     provenance_enabled: bool = False
+    # Sentinel drift shield: block concurrent/drifted retries on an unresolved resource
+    sentinel_resource_lock: bool = True
     store: StoreConfig = Field(default_factory=StoreConfig)
     upstreams: list[UpstreamConfig] = Field(default_factory=list)
     tools: dict[str, ToolConfig] = Field(default_factory=dict)

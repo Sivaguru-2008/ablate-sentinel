@@ -35,6 +35,7 @@ from ablate.guard.policy.engine import PolicyEngine, PolicyResult
 from ablate.guard.policy.lookups import LookupCache
 from ablate.guard.policy.rules import EvaluationContext
 from ablate.guard.provenance import ProvenanceTracker
+from ablate.guard.receipts import ReceiptStore, build_receipt
 from ablate.guard.redact import redact_payload
 from ablate.guard.store.base import Store
 from ablate.guard.store.postgres import PostgresStore
@@ -62,6 +63,7 @@ class GuardProxy:
         store: Store | None = None,
         audit: AuditSink | None = None,
         approvals: ApprovalQueue | None = None,
+        receipts: ReceiptStore | None = None,
         clock: Callable[[], float] | None = None,
         manage_upstreams_in_lifespan: bool = True,
     ) -> None:
@@ -83,6 +85,13 @@ class GuardProxy:
             self.approvals = SqliteApprovalQueue(config.store.sqlite_path)
         else:
             self.approvals = InMemoryApprovalQueue()
+        self._owns_receipts = receipts is None
+        if receipts is not None:
+            self.receipts = receipts
+        elif config.store.backend == "sqlite" and config.store.sqlite_path != ":memory:":
+            self.receipts = ReceiptStore(config.store.sqlite_path)
+        else:
+            self.receipts = ReceiptStore(":memory:")
         self._clock = clock if clock is not None else time.time
         self._manage_upstreams = manage_upstreams_in_lifespan
         self._owns_store = store is None
@@ -146,6 +155,8 @@ class GuardProxy:
                     self.audit.close()
                 if self._owns_approvals and isinstance(self.approvals, SqliteApprovalQueue):
                     self.approvals.close()
+                if self._owns_receipts:
+                    self.receipts.close()
 
         async def _on_list_tools(
             ctx: Any, _params: types.PaginatedRequestParams | None
@@ -284,11 +295,13 @@ class GuardProxy:
                     upstream_status="not_found",
                     latency_ms=latency_ms,
                     is_error=True,
+                    tenant=ctx.tenant,
+                    session=ctx.session_id,
+                    run_id=ctx.run_id,
+                    args_redacted=self._redact_json(arguments or {}),
                 )
             )
-            raise MCPError(
-                types.ErrorData(code=types.INVALID_PARAMS, message=f"Unknown tool: {tool_name}")
-            )
+            raise MCPError(code=types.INVALID_PARAMS, message=f"Unknown tool: {tool_name}")
 
         if self.config.manifest_pinning or self.config.block_poisoned_manifests:
             mres = self.manifests.verify_tool(
@@ -373,6 +386,7 @@ class GuardProxy:
         except TimeoutError:
             latency_ms = (time.perf_counter() - t0) * 1000.0
             timeout_s = self.config.timeout_for_tool(tool_name, resolved[1].timeout_seconds)
+            args_redacted = self._redact_json(arguments or {})
             await self.audit.record(
                 AuditRecord(
                     ts=self._clock(),
@@ -384,6 +398,10 @@ class GuardProxy:
                     upstream_status="timeout",
                     latency_ms=latency_ms,
                     is_error=True,
+                    tenant=ctx.tenant,
+                    session=ctx.session_id,
+                    run_id=ctx.run_id,
+                    args_redacted=args_redacted,
                 )
             )
             return types.CallToolResult(
@@ -406,6 +424,7 @@ class GuardProxy:
             )
         except MCPError as exc:
             latency_ms = (time.perf_counter() - t0) * 1000.0
+            args_redacted = self._redact_json(arguments or {})
             await self.audit.record(
                 AuditRecord(
                     ts=self._clock(),
@@ -417,6 +436,10 @@ class GuardProxy:
                     upstream_status=f"jsonrpc_error:{exc.error.code}",
                     latency_ms=latency_ms,
                     is_error=True,
+                    tenant=ctx.tenant,
+                    session=ctx.session_id,
+                    run_id=ctx.run_id,
+                    args_redacted=args_redacted,
                 )
             )
             raise
@@ -430,40 +453,64 @@ class GuardProxy:
             else [getattr(b, "text", str(b)) for b in result.content]
         )
         result_redacted = self._redact_json(result_payload)
-        await self.audit.record(
-            AuditRecord(
-                ts=self._clock(),
-                tool=tool_name,
-                effect_class=classification.effect.value,
-                classification_source=classification.source.value,
-                decision=fence_res.decision,
-                mode=mode.value,
-                upstream_status="suppressed"
-                if fence_res.suppressed
-                else (
-                    "blocked"
-                    if fence_res.decision in ("DENY", "HOLD", "DENIED_STORE_ERROR")
-                    else ("tool_error" if result.is_error else "ok")
-                ),
-                latency_ms=latency_ms,
-                is_error=bool(result.is_error),
-                identity=fence_res.identity.identity,
-                rule_ids=list(fence_res.rule_ids),
-                would_have=fence_res.would_have,
-                tenant=ctx.tenant,
-                session=ctx.session_id,
-                run_id=ctx.run_id,
-                args_redacted=args_redacted,
-                result_redacted=result_redacted,
-                approver=fence_res.approver,
-            )
+        now_ts = self._clock()
+        audit_entry = AuditRecord(
+            ts=now_ts,
+            tool=tool_name,
+            effect_class=classification.effect.value,
+            classification_source=classification.source.value,
+            decision=fence_res.decision,
+            mode=mode.value,
+            upstream_status="suppressed"
+            if fence_res.suppressed
+            else (
+                "blocked"
+                if fence_res.decision
+                in ("DENY", "HOLD", "DENIED_STORE_ERROR", "BLOCKED_RESOURCE_LOCK")
+                else ("tool_error" if result.is_error else "ok")
+            ),
+            latency_ms=latency_ms,
+            is_error=bool(result.is_error),
+            identity=fence_res.identity.identity,
+            rule_ids=list(fence_res.rule_ids),
+            would_have=fence_res.would_have,
+            tenant=ctx.tenant,
+            session=ctx.session_id,
+            run_id=ctx.run_id,
+            args_redacted=args_redacted,
+            result_redacted=result_redacted,
+            approver=fence_res.approver,
         )
+        await self.audit.record(audit_entry)
+        receipt = build_receipt(
+            ts=now_ts,
+            tenant=ctx.tenant,
+            session=ctx.session_id,
+            run_id=ctx.run_id,
+            tool=tool_name,
+            effect_class=classification.effect.value,
+            effect_identity=fence_res.identity.identity,
+            resource_key=fence_res.identity.resource_key,
+            args_hash=fence_res.identity.args_hash,
+            state_before=fence_res.state_before,
+            state_after=fence_res.state_after or fence_res.decision,
+            decision=fence_res.decision,
+            rule_ids=fence_res.rule_ids,
+            approver=fence_res.approver,
+            evidence_hash=fence_res.evidence_hash,
+            evidence_summary=fence_res.evidence_summary,
+        )
+        self.receipts.append(receipt)
 
         merged_meta = dict(result.meta or {})
         merged_meta["ablate/effect_class"] = classification.effect.value
         merged_meta["ablate/classification_source"] = classification.source.value
         merged_meta["ablate/mode"] = mode.value
         merged_meta.setdefault("ablate/identity", fence_res.identity.identity)
+        merged_meta["ablate/receipt_id"] = receipt.receipt_id
+        merged_meta["ablate/receipt_hash"] = receipt.receipt_hash
+        if fence_res.identity.resource_key:
+            merged_meta.setdefault("ablate/resource_key", fence_res.identity.resource_key)
         if fence_res.rule_ids:
             merged_meta.setdefault("ablate/rule_ids", list(fence_res.rule_ids))
         if fence_res.suppressed:

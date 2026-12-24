@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ablate": {
+      "type": "http",
+      "url": "https://ablate-324699159359.asia-south1.run.app/mcp"
+    }
+  }
+}

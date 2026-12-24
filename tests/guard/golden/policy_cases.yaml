@@ -1,0 +1,65 @@
+now: 1700000000.0
+cases:
+  - name: small_refund_allowed
+    tool: create_refund
+    args:
+      payment_intent: pi_0001
+      amount: 50.00
+    lookups:
+      retrieve_payment_intent:
+        id: pi_0001
+        captured: "250.00"
+        amount_refunded: "0.00"
+        currency: usd
+        customer: cus_0001
+    expect: ALLOW
+
+  - name: medium_refund_held
+    tool: create_refund
+    args:
+      payment_intent: pi_0001
+      amount: 150.00
+    lookups:
+      retrieve_payment_intent:
+        id: pi_0001
+        captured: "250.00"
+        amount_refunded: "0.00"
+        currency: usd
+        customer: cus_0001
+    expect: HOLD
+
+  - name: large_refund_denied
+    tool: create_refund
+    args:
+      payment_intent: pi_0001
+      amount: 250.00
+    lookups:
+      retrieve_payment_intent:
+        id: pi_0001
+        captured: "500.00"
+        amount_refunded: "0.00"
+        currency: usd
+        customer: cus_0001
+    expect: DENY
+
+  - name: over_refundable_denied
+    tool: create_refund
+    args:
+      payment_intent: pi_0002
+      amount: 80.00
+    lookups:
+      retrieve_payment_intent:
+        id: pi_0002
+        captured: "100.00"
+        amount_refunded: "50.00"
+        currency: usd
+        customer: cus_0002
+    expect: DENY
+
+  - name: disallowed_currency_denied
+    tool: create_credit
+    args:
+      customer: cus_0001
+      amount: 20.00
+      currency: gbp
+    expect: DENY

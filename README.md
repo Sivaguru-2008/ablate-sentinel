@@ -1,5 +1,43 @@
 # Ablate
 
+**Safety layer between AI agents and money-moving systems.**
+
+---
+
+## Ablate Guard (runtime)
+
+**Ablate Guard** is an MCP proxy that sits between AI agents and billing/money-moving MCP servers (starting with Stripe). Reads pass through untouched; every write (refund, credit, invoice change) is:
+
+1. **Deduplicated** — retried or re-planned writes execute once at the proxy.
+2. **Checked** — deterministic policy rules before commit (zero LLMs in the decision path).
+3. **Held or blocked** — over-threshold actions wait for human approval; violations return a structured reason.
+4. **Recorded** — every decision is appended to a hash-chained audit log.
+5. **Compensated** — where the upstream API allows it, and reported plainly where it does not.
+
+See [`docs/guard/BUILD_PLAN.md`](docs/guard/BUILD_PLAN.md) for the full MVP engineering brief and [`docs/plan-deviations.md`](docs/plan-deviations.md) for documented repo adaptations.
+
+### Build status
+
+| Milestone | Exit test | Status |
+|---|---|---|
+| M0 Foundation | CI green, Gate unchanged | passes (`ruff check ablate tests/guard && pytest tests/guard/test_cli_m0.py`) |
+| M1 Fake billing world | invariants + faults reproducible | passes (`pytest tests/guard/test_billing_world.py`) |
+| M2 Transparent proxy | contract test byte-identical | passes (`pytest tests/guard/test_transparent_proxy.py -s`) |
+| M3 Fence | checks 3, 4; concurrency; chaos 200 runs | passes (`pytest tests/guard/test_identity_and_canonical.py tests/guard/test_fence.py`) |
+| M4 Policy | check 5; rule tables; golden `policy test` | passes (`pytest tests/guard/test_policy_engine.py`) |
+| M5 Modes | check 7; shadow report counts | passes (`pytest tests/guard/test_modes_and_report.py`) |
+| M6 Audit | check 8; tamper property test | passes (`pytest tests/guard/test_audit.py`) |
+| M7 Approvals | check 6 both paths | passes (`pytest tests/guard/test_approvals_and_compensate.py`) |
+| M8 Compensation | invoice/credit run undone; refund reported | passes (`pytest tests/guard/test_approvals_and_compensate.py`) |
+| M9 Dashboard | API + approve flow tests | not started |
+| M10 Integrations | checks 9, 10 (live, opt-in) | not started |
+| M11 Packaging | check 1 from a fresh container | not started |
+| M12 Hardening | nightly chaos x3; acceptance script | not started |
+
+---
+
+## Ablate Gate / Transactional Staging Proxy (existing)
+
 **Transactional MCP staging proxy, 3-layer deterministic invariant gate, and automatic Reverse-Saga rollback engine for autonomous AI agents.**
 
 Built for **Google Startup Buildathon India 2026**.

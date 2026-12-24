@@ -1,0 +1,58 @@
+version: 1
+tenant: default
+mode: shadow
+default_effect: IRREVERSIBLE
+default_timeout_seconds: 30
+inflight_wait_seconds: 10
+
+store:
+  backend: sqlite
+  sqlite_path: ./ablate-guard.db
+
+upstreams:
+  - name: fake-billing
+    transport: stdio
+    command: python
+    args: ["-m", "ablate.world.billing.server", "--transport", "stdio", "--seed", "42"]
+
+tools:
+  list_customers:
+    effect: READ
+  retrieve_payment_intent:
+    effect: READ
+  list_refunds:
+    effect: READ
+  retrieve_invoice:
+    effect: READ
+  create_refund:
+    effect: IRREVERSIBLE
+    identity:
+      keys: [payment_intent, amount]
+      normalize:
+        amount: decimal_2
+      scope: tenant
+      window: 24h
+    reconcile:
+      tool: list_refunds
+      args_map:
+        payment_intent: $.args.payment_intent
+      list_path: data
+      match_fields:
+        amount: $.args.amount
+      normalize:
+        amount: decimal_2
+      created_after_field: created_at
+  create_credit:
+    effect: IRREVERSIBLE
+    identity:
+      keys: [customer, amount]
+      normalize:
+        amount: decimal_2
+      scope: tenant
+      window: 24h
+  create_invoice_item:
+    effect: IRREVERSIBLE
+  delete_invoice_item:
+    effect: IRREVERSIBLE
+  cancel_subscription:
+    effect: IDEMPOTENT

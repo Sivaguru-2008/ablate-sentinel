@@ -1,0 +1,8 @@
+PASS | small_refund_allowed | create_refund | ALLOW | rules=- | Allowed.
+PASS | medium_refund_held | create_refund | HOLD | rules=refund_approval_over_100 | [refund_approval_over_100] create_refund of $150.00 exceeds the $100.00 approval threshold. A human must approve it.
+PASS | large_refund_denied | create_refund | DENY | rules=refund_max_200,refund_approval_over_100 | Policy prevented execution:
+- [refund_max_200] create_refund of $250.00 exceeds the $200.00 automated limit.
+- [refund_approval_over_100] create_refund of $250.00 exceeds the $100.00 approval threshold. A human must approve it.
+PASS | over_refundable_denied | create_refund | DENY | rules=refund_within_refundable | [refund_within_refundable] Refund of $80.00 exceeds the remaining refundable balance of $50.00 on pi_0002.
+PASS | disallowed_currency_denied | create_credit | DENY | rules=allowed_currencies | [allowed_currencies] Currency 'GBP' is not allowed for 'create_credit'. Allowed currencies: USD, EUR.
+Summary: 5/5 passed

@@ -1,0 +1,36 @@
+version: 1
+tenant: acme
+mode: enforce
+default_effect: IRREVERSIBLE
+
+tools:
+  create_refund:
+    effect: IRREVERSIBLE
+  create_credit:
+    effect: IRREVERSIBLE
+
+policies:
+  - id: refund_max_200
+    type: max_amount
+    tools: [create_refund]
+    limits_by_currency:
+      usd: 200.0
+      eur: 180.0
+    lookup_tool: retrieve_payment_intent
+
+  - id: refund_approval_over_100
+    type: require_approval_over
+    tools: [create_refund]
+    threshold: 100.0
+    lookup_tool: retrieve_payment_intent
+
+  - id: refund_within_refundable
+    type: refund_within_refundable
+    tools: [create_refund]
+    lookup_tool: retrieve_payment_intent
+
+  - id: allowed_currencies
+    type: allowed_currencies
+    tools: [create_refund, create_credit]
+    currencies: [usd, eur]
+    lookup_tool: retrieve_payment_intent

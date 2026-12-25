@@ -227,12 +227,20 @@ async def test_sentinel_reconcile_respects_settle_grace_and_strict_absence() -> 
         allow_auto_retry_on_absence=True,
     )
     early = await reconcile_effect(
-        amb, {"payment_intent": "pi_0001", "amount": "15.00"}, rec_grace, _complete_empty, now=1010.0
+        amb,
+        {"payment_intent": "pi_0001", "amount": "15.00"},
+        rec_grace,
+        _complete_empty,
+        now=1010.0,
     )
     assert early.outcome == ReconcileOutcome.UNSURE
 
     settled = await reconcile_effect(
-        amb, {"payment_intent": "pi_0001", "amount": "15.00"}, rec_grace, _complete_empty, now=1035.0
+        amb,
+        {"payment_intent": "pi_0001", "amount": "15.00"},
+        rec_grace,
+        _complete_empty,
+        now=1035.0,
     )
     assert settled.outcome == ReconcileOutcome.FAILED
 
@@ -243,7 +251,11 @@ async def test_sentinel_reconcile_respects_settle_grace_and_strict_absence() -> 
         allow_auto_retry_on_absence=False,
     )
     strict = await reconcile_effect(
-        amb, {"payment_intent": "pi_0001", "amount": "15.00"}, rec_strict, _complete_empty, now=2000.0
+        amb,
+        {"payment_intent": "pi_0001", "amount": "15.00"},
+        rec_strict,
+        _complete_empty,
+        now=2000.0,
     )
     assert strict.outcome == ReconcileOutcome.UNSURE
     store.close()

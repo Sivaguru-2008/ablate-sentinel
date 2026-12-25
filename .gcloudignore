@@ -11,3 +11,9 @@ services/data/
 .env
 tests/
 docs/
+.env.*
+*.sqlite*
+benchmarks/results/stripe_runs/
+paper_inputs/
+paper_output/
+.venv/

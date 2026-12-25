@@ -200,10 +200,12 @@ class ReceiptStore:
             """
         )
         conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_receipts_identity ON execution_receipts (effect_identity)"
+            "CREATE INDEX IF NOT EXISTS idx_receipts_identity"
+            " ON execution_receipts (effect_identity)"
         )
         conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_receipts_tenant_ts ON execution_receipts (tenant, ts DESC)"
+            "CREATE INDEX IF NOT EXISTS idx_receipts_tenant_ts"
+            " ON execution_receipts (tenant, ts DESC)"
         )
         self._conn = conn
         return conn

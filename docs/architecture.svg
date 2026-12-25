@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 540" role="img" aria-labelledby="title desc">
+<title id="title">Where Sentinel checks a refund</title>
+<desc id="desc">An agent uses MCP to request a refund. Sentinel checks identity, policy and the resource lock, records state, then sends a keyed request. An uncertain outcome requires read-back before another decision.</desc>
+<defs>
+<marker id="a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0 0 7 3 0 6" fill="#4062bc"/></marker>
+<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#152640;font-size:18px} .h{font-size:22px;font-weight:bold}.k{font-size:15px;letter-spacing:2px;fill:#3153c4;font-weight:bold}.p{fill:#435978;font-size:17px}.l{stroke:#4062bc;stroke-width:2.5;fill:none;marker-end:url(#a)}.n{fill:white;stroke:#c6d2ee;stroke-width:1.5}</style>
+</defs>
+<rect width="1180" height="540" rx="20" fill="#f2f5fb"/>
+<text x="34" y="43" class="k">EXECUTION PATH  /  CUSTOMER SUPPORT</text>
+<rect x="359" y="76" width="593" height="432" rx="22" fill="#122443"/>
+<text x="389" y="119" style="font-size:26px;fill:white;font-weight:bold">Ablate Sentinel</text>
+<text x="921" y="117" text-anchor="end" style="font-size:16px;fill:#86efdb">Deterministic checks</text>
+<rect x="24" y="169" width="128" height="103" rx="13" class="n"/>
+<text x="88" y="208" text-anchor="middle" class="h">AI agent</text>
+<text x="88" y="239" text-anchor="middle" class="p">Refund $15</text>
+<path class="l" d="M153 220H192"/>
+<rect x="195" y="169" width="125" height="103" rx="13" class="n"/>
+<text x="257" y="208" text-anchor="middle" class="h">MCP</text><text x="257" y="239" text-anchor="middle" class="p">Tool call</text>
+<path class="l" d="M321 220H388"/>
+<rect x="389" y="148" width="248" height="140" rx="13" fill="#fff"/>
+<text x="409" y="182" class="h">1  Identify</text><text x="409" y="215">Canonical operation ID</text>
+<text x="409" y="243" class="p">Payment + amount</text><text x="409" y="266" class="p">+ business operation</text>
+<path class="l" d="M637 220H673"/>
+<rect x="675" y="148" width="247" height="140" rx="13" fill="#fff"/>
+<text x="695" y="182" class="h">2  Authorize</text>
+<text x="695" y="215">Enforce policy</text><text x="695" y="243" class="p">Lock the payment</text><text x="695" y="266" class="p">Persist state in SQLite</text>
+<path class="l" d="M922 220H988"/>
+<rect x="990" y="154" width="166" height="135" rx="13" fill="#dcf6ef" stroke="#a6dbc9"/>
+<text x="1073" y="192" text-anchor="middle" class="h">Financial API</text><text x="1073" y="225" text-anchor="middle">Keyed refund</text><text x="1073" y="253" text-anchor="middle" class="p">Stripe test mode</text>
+<path class="l" d="M1120 290V399H923"/>
+<text x="975" y="340" class="p">If reply is lost,</text><text x="975" y="366" class="p">read refunds</text>
+<rect x="675" y="326" width="247" height="145" rx="13" fill="#dcf6ef"/>
+<text x="695" y="362" class="h">3  Reconcile</text>
+<text x="695" y="395">Match API records</text><text x="695" y="423" class="p">Require success and</text><text x="695" y="447" class="p">matching operation ID</text>
+<path class="l" d="M675 399H638"/>
+<rect x="389" y="326" width="248" height="145" rx="13" fill="#fff"/>
+<text x="409" y="362" class="h">4  Issue receipt</text><text x="409" y="395">Record the decision</text>
+<text x="409" y="423" class="p">State transition and</text><text x="409" y="447" class="p">evidence checksum</text>
+<path class="l" d="M389 399H323"/>
+<text x="28" y="364" class="k">RETRY DECISION</text>
+<text x="28" y="397" class="h">Suppress or review</text>
+<text x="28" y="427" class="p">A missing or pending record</text><text x="28" y="451" class="p">cannot authorize another write.</text>
+</svg>

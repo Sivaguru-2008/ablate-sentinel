@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 540" role="img" aria-labelledby="title desc">
+<title id="title">One authorized refund and two ways to handle a timeout</title>
+<desc id="desc">The payment service records fifteen dollars and the reply is lost. An unprotected retry writes again. Sentinel reads the original refund and suppresses the retry.</desc>
+<style>text{font:19px Segoe UI,Arial,sans-serif;fill:#152640}.h{font-weight:bold;font-size:24px}.k{font:bold 15px Arial,sans-serif;letter-spacing:1.8px;fill:#455d7b}.p{font-size:17px;fill:#455d7b}.amt{font-size:38px;font-weight:bold}.n{fill:white;stroke:#cbd5e7;stroke-width:1.4}</style>
+<rect width="1180" height="540" rx="20" fill="#f2f5fb"/>
+<text x="35" y="43" class="k">STRIPE TEST MODE  /  TWO SEPARATE $100 TEST PAYMENTS</text>
+<rect x="35" y="71" width="1110" height="102" rx="15" fill="#122443"/>
+<g style="text-anchor:middle"><text x="199" y="113" class="h" style="fill:white">Authorize $15</text><text x="199" y="144" style="fill:#cbd5ff">One customer request</text>
+<text x="578" y="113" class="h" style="fill:white">Refund succeeds</text><text x="578" y="144" style="fill:#cbd5ff">Payment service records $15</text>
+<text x="965" y="113" class="h" style="fill:#ffda92">Response lost</text><text x="965" y="144" style="fill:#cbd5ff">Agent sees a timeout</text></g>
+<path d="M355 122h52l-9-8m9 8-9 8m355-8h52l-9-8m9 8-9 8" stroke="#93e2dd" fill="none" stroke-width="3"/>
+<path d="M590 173v28H305v26m285-26h285v26" stroke="#8599ba" stroke-width="2.5" fill="none"/>
+<rect x="35" y="227" width="540" height="280" rx="15" class="n"/>
+<rect x="605" y="227" width="540" height="280" rx="15" class="n"/>
+<text x="62" y="269" class="h" style="fill:#b73742">A   Without protection</text><text x="632" y="269" class="h" style="fill:#00745c">B   With Sentinel</text>
+<text x="62" y="316">1   Agent repeats the refund request.</text><text x="62" y="352">2   Payment service accepts another write.</text><text x="62" y="388">3   Two refund IDs appear on the charge.</text>
+<text x="632" y="316">1   Agent repeats the refund request.</text><text x="632" y="352">2   Sentinel reads the matching successful refund.</text><text x="632" y="388">3   Receipt records the suppressed retry.</text>
+<rect x="58" y="414" width="494" height="73" rx="10" fill="#fff0ef"/><rect x="628" y="414" width="494" height="73" rx="10" fill="#dcf6ef"/>
+<text x="78" y="463" class="amt" style="fill:#b73742">$30</text><text x="188" y="457">2 refunds  ·  $15 extra</text><text x="648" y="463" class="amt" style="fill:#00745c">$15</text><text x="758" y="457">1 refund  ·  Within approval</text>
+</svg>

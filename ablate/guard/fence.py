@@ -874,7 +874,8 @@ class Fence:
                 now=now_amb,
             )
             self._update_lock_safe(
-                effect_class, effect_id, EffectState.AMBIGUOUS, now_amb, note=f"Upstream timeout: {exc}"
+                effect_class, effect_id, EffectState.AMBIGUOUS, now_amb,
+                note=f"Upstream timeout: {exc}"
             )
             raise
         except MCPError as exc:

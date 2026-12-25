@@ -185,7 +185,8 @@ async def reconcile_effect(
             matched_record=item,
             reason=f"Matched existing upstream record via {reconcile_cfg.tool}",
             evidence_hash=ev_hash,
-            evidence_summary=f"{reconcile_cfg.tool} matched record id={item_id} ({len(items)} inspected)",
+            evidence_summary=f"{reconcile_cfg.tool}"
+                f" matched record id={item_id} ({len(items)} inspected)",
         )
 
     # Sentinel safety gate 1: never conclude absence from a paginated/truncated list.
@@ -200,7 +201,8 @@ async def reconcile_effect(
                     "paginated response; refusing to auto-retry irreversible effect."
                 ),
                 evidence_hash=ev_hash,
-                evidence_summary=f"{reconcile_cfg.tool} truncated (has_more={has_more}, {len(items)} inspected)",
+                evidence_summary=f"{reconcile_cfg.tool}"
+                    f" truncated (has_more={has_more}, {len(items)} inspected)",
             )
 
     # Sentinel safety gate 2: respect eventual-consistency settle grace period.
@@ -214,7 +216,8 @@ async def reconcile_effect(
                     f"({reconcile_cfg.min_age_seconds:.1f}s); refusing to auto-retry."
                 ),
                 evidence_hash=ev_hash,
-                evidence_summary=f"{reconcile_cfg.tool} empty but unsettled ({age:.1f}s < {reconcile_cfg.min_age_seconds:.1f}s)",
+                evidence_summary=f"{reconcile_cfg.tool} empty but unsettled"
+                    f" ({age:.1f}s < {reconcile_cfg.min_age_seconds:.1f}s)",
             )
 
     # Sentinel safety gate 3: require explicit opt-in for auto-retry on absence.
@@ -226,7 +229,8 @@ async def reconcile_effect(
                 "allow_auto_retry_on_absence is false; human review required."
             ),
             evidence_hash=ev_hash,
-            evidence_summary=f"{reconcile_cfg.tool} returned {len(items)} records; auto-retry disabled",
+            evidence_summary=f"{reconcile_cfg.tool}"
+                f" returned {len(items)} records; auto-retry disabled",
         )
 
     return ReconcileResult(

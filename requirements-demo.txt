@@ -1,0 +1,3 @@
+# Minimal local Command Center dependencies, verified with CPython 3.12.
+mcp==2.3.0
+PyYAML==6.0.5

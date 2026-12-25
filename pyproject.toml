@@ -33,6 +33,9 @@ dev = [
 [project.scripts]
 ablate = "ablate.cli:main"
 
+[tool.setuptools.package-data]
+ablate = ["command_center.html", "operator.html", "guard/store/migrations/*.sql"]
+
 [tool.setuptools.packages.find]
 include = ["ablate*", "ablate_tx*", "services*", "agent*"]
 

@@ -664,7 +664,8 @@ class SqliteStore:
                     lock_expires = float(row["expires_at"])
                     if lock_identity == effect_identity:
                         conn.execute(
-                            "UPDATE resource_locks SET updated_at = ?, expires_at = ? WHERE resource_key = ?",
+                            "UPDATE resource_locks SET updated_at = ?, expires_at = ?"
+                            " WHERE resource_key = ?",
                             (now, max(lock_expires, expires_at), resource_key),
                         )
                         conn.execute("COMMIT")

@@ -1,0 +1,183 @@
+1
+00:00:00,562 --> 00:00:02,250
+A customer returns a shirt.
+
+2
+00:00:02,250 --> 00:00:05,927
+Your support agent has permission to refund fifteen dollars.
+
+3
+00:00:05,927 --> 00:00:08,157
+Here's how that can turn into thirty.
+
+4
+00:00:09,600 --> 00:00:13,386
+The agent calls the refund tool. The payment service accepts it.
+
+5
+00:00:13,386 --> 00:00:17,813
+Then the connection drops, and the agent has no idea the money went through.
+
+6
+00:00:20,476 --> 00:00:23,822
+Watch what the agent does. In this recorded run,
+
+7
+00:00:23,822 --> 00:00:26,008
+Gemini used a tool through MCP,
+
+8
+00:00:26,008 --> 00:00:29,286
+the protocol that connects an agent to software.
+
+9
+00:00:30,600 --> 00:00:34,937
+On the first call, our simulated billing system processed the refund but
+
+10
+00:00:34,937 --> 00:00:38,621
+returned a timeout. On the second call, the agent tried again.
+
+11
+00:00:40,399 --> 00:00:44,193
+We reproduced that failure separately in Stripe test mode.
+
+12
+00:00:44,193 --> 00:00:49,402
+Look at the two refund IDs. One approval, two successful refunds. Thirty dollars.
+
+13
+00:00:50,517 --> 00:00:54,007
+Now run the same failure locally with Ablate Sentinel.
+
+14
+00:00:54,007 --> 00:00:56,100
+Both sides get the same request.
+
+15
+00:00:56,100 --> 00:01:00,224
+Only the protected side checks what happened before trying again.
+
+16
+00:01:01,600 --> 00:01:05,791
+The receipt explains why. Sentinel marked the first attempt uncertain.
+
+17
+00:01:05,791 --> 00:01:08,742
+It checked the billing records, found the refund,
+
+18
+00:01:08,742 --> 00:01:10,453
+and stopped the second write.
+
+19
+00:01:12,600 --> 00:01:17,497
+Back in Stripe test mode, Sentinel matched the payment, amount, operation ID,
+
+20
+00:01:17,497 --> 00:01:21,390
+and successful status. The receipt points to that one refund.
+
+21
+00:01:21,390 --> 00:01:23,651
+The total stayed at fifteen dollars.
+
+22
+00:01:25,600 --> 00:01:28,494
+What if the agent changes the retry by a penny?
+
+23
+00:01:28,494 --> 00:01:33,256
+That's a different request. Sentinel still sees an unresolved operation on the
+
+24
+00:01:33,256 --> 00:01:34,944
+same payment, and blocks it.
+
+25
+00:01:36,331 --> 00:01:40,471
+And an older fifteen dollar refund could fool a check based only
+
+26
+00:01:40,471 --> 00:01:44,485
+on the amount. Here the new receipt matches the second refund,
+
+27
+00:01:44,485 --> 00:01:45,504
+by operation ID.
+
+28
+00:01:46,600 --> 00:01:49,200
+When a customer really is owed two refunds,
+
+29
+00:01:49,200 --> 00:01:52,864
+two distinct approvals get different keys. Both went through,
+
+30
+00:01:52,864 --> 00:01:54,045
+one after the other.
+
+31
+00:01:55,258 --> 00:01:58,805
+We even stopped the process after Stripe accepted the refund,
+
+32
+00:01:58,805 --> 00:02:03,954
+before local confirmation. A fresh process recovered the saved operation, checked Stripe,
+
+33
+00:02:03,954 --> 00:02:05,614
+and found exactly one refund.
+
+34
+00:02:06,600 --> 00:02:08,697
+All six Stripe test cases passed.
+
+35
+00:02:08,697 --> 00:02:12,335
+We checked every charge again and verified eight receipts.
+
+36
+00:02:12,335 --> 00:02:13,939
+No production money moved.
+
+37
+00:02:15,257 --> 00:02:20,318
+On six additional scenarios, the November version passed three. Sentinel passed five.
+
+38
+00:02:20,318 --> 00:02:24,615
+The remaining miss was a legitimate simultaneous refund that had to wait.
+
+39
+00:02:25,484 --> 00:02:28,713
+For a support team, a timeout is a practical problem.
+
+40
+00:02:28,713 --> 00:02:32,002
+Someone has to answer the customer, check the payment,
+
+41
+00:02:32,002 --> 00:02:34,274
+and decide whether it's safe to retry.
+
+42
+00:02:35,600 --> 00:02:38,265
+A prompt filter can check what an agent says.
+
+43
+00:02:38,265 --> 00:02:40,466
+Sentinel checks what its actions did,
+
+44
+00:02:40,466 --> 00:02:42,725
+and gives the team a receipt to review.
+
+45
+00:02:44,600 --> 00:02:49,052
+A smarter AI agent is not necessarily a safer AI agent.
+
+46
+00:02:49,052 --> 00:02:53,027
+Ablate Sentinel makes its actions safer by design.

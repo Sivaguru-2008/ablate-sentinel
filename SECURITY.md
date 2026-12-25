@@ -1,11 +1,23 @@
 # Security & Reliability Review
 
+The judge viewer at `/` reads selected fields from saved records. Its run button
+uses two isolated billing simulators. The legacy `/operator` screen and
+`/api/state` include local operational details. Run this server on loopback
+with a fresh demonstration database. Do not expose the development server
+directly to the internet. Only use synthetic inputs in the operator console.
+
+The local simulator starts with an ambiguous first attempt. Stripe evidence
+comes from separate, explicitly executed Test Mode scripts. Test identifiers
+in the archived reports are for cross-checking only. The judge view shows
+suffixes. Keep real credentials, runtime databases and per-run working files
+out of commits, build contexts, screenshots and recordings.
+
 ## Controls Validated
 
 | Area | Mechanism | Status |
 |---|---|---|
 | Tenant & session isolation | Scope keys (`tenant:<id>`, `session:<t>:<s>`, `run:<t>:<r>`) on every `effect_identity` and `resource_key`. | Verified |
-| Secret management | `STRIPE_TEST_KEY` enforced to start with `sk_test_` or `rk_test_`; live keys rejected by default. No secrets stored in repo/logs/audit. | Verified |
+| Secret management | The Stripe adapter rejects live keys. The local server no longer prints temporary tokens. A release scan found no credential values in the reviewed files. | Scoped release checks |
 | Fail-closed on store errors | `IRREVERSIBLE` calls return `DENIED_STORE_ERROR` if fence store fails in enforce mode. | Verified |
 | Argument-drift protection | `resource_locks` blocks concurrent and modified-arg retries against any `PENDING`/`EXECUTING`/`AMBIGUOUS` target resource. | Verified |
 | Ambiguous outcome safety | `AMBIGUOUS` resource locks never auto-expire; truncated/paginated reconciliation responses (`has_more=true`) return `UNSURE`. | Verified |

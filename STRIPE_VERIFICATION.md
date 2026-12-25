@@ -137,6 +137,7 @@ run used fresh identifiers and the original acceptance criteria.
 | Stripe-specific tests with added safeguards | **22 passed, 1 skipped**. |
 | Full offline suite after Stripe API correction | **112 passed, 2 skipped** in 71.44 seconds. PostgreSQL and the read-only Stripe smoke check lacked environment variables in this isolated run. |
 | Separate Stripe connectivity check | **1 passed** with the test credential. The six financial experiments provide the refund evidence. |
+| Release regression at `a69d32a` | **118 passed, 2 skipped** in 74.48 seconds with six additional judge-view checks. The original Stripe artifacts stayed unchanged. See [release checklist](FINAL_SUBMISSION_CHECKLIST.md). |
 
 The full run used `run_all.py` on a private loopback port with a temporary
 `ABLATE_DATA_DIR`, matching `ABLATE_API_URL` and `ABLATE_MCP_URL`,

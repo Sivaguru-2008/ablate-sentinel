@@ -8,6 +8,10 @@ No LLM sits anywhere in Sentinel's decision path.
 
 ## Execution Pipeline
 
+![Operation identity, payment lock and provider read-back](docs/architecture.svg)
+
+![How the same lost response leads to two different refund totals](docs/lost-response.svg)
+
 ```text
 AI Agent (MCP client)
   |  tools/call

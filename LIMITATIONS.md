@@ -1,14 +1,14 @@
 # Known Limitations (Honest Disclosure)
 
-1. **Stripe live Test Mode verification not executed.**
-   `STRIPE_TEST_KEY` was unset in this environment. The adapter
-   (`ablate/guard/integrations/stripe_adapter.py`) uses the official Stripe REST
-   API and enforces `sk_test_`/`rk_test_`, but automated verification ran against
-   a local HTTP mock server implementing the Stripe REST contract
-   (`contract_test_mock_stripe`).
+1. **Stripe evidence is limited to Test Mode.**
+   [Six scripted cases](STRIPE_VERIFICATION.md) passed with test credentials.
+   Live production behavior and field failure rates remain unmeasured. Pending,
+   canceled, failed and action-required refund responses were tested locally.
+   The Command Center simulates an interrupted response locally and reads
+   archived Stripe evidence. It does not submit payment requests.
 
 2. **Live LLM MCP execution status.**
-   Live Google Gemini (`gemini-flash-lite-latest`) through MCP **passed** and is
+   Live Google Gemini (`gemini-flash-lite-latest`) through MCP used simulated billing and is
    recorded in `benchmarks/results/live_gemini_mcp_results.json` (unprotected:
    `2` refunds / `$30.00`; Sentinel: `1` refund / `$15.00` /
    `SUPPRESSED_RECONCILED`). The alternate OpenAI harness

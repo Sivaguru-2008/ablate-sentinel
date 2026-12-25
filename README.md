@@ -1,69 +1,67 @@
 # Ablate Sentinel
 
-**Crash-resilient, intent-aware financial execution firewall for autonomous AI agents.**
+**A customer authorizes a $15 refund. The payment succeeds. The reply disappears. Should the AI agent try again?**
 
-Autonomous agents do not need malicious prompts to cause financial damage — a lost network response followed by a slightly modified retry is enough to double-refund a customer. Ablate Sentinel sits deterministically between MCP agents and money-moving APIs with **zero LLMs in the decision path**.
+Sentinel checks the payment record before a retry can move money again. Support teams get a decision and a receipt they can explain to the customer. Prompt filters can check the request’s wording. They cannot tell whether a payment service already acted on it.
 
-> **Provenance & Eligibility Disclosure:**
-> The November 2026 baseline is frozen at tag `v0.1-november-baseline` (`a6d6024`, branch `baseline/november-2026`).
-> ForgeHacks December 2026 engineering lives on branch `forgehacks/sentinel-2026`.
-> See [FORGEHACKS_CONTRIBUTIONS.md](FORGEHACKS_CONTRIBUTIONS.md) for the exact diff and pre-existing vs new breakdown.
+**Stripe Test Mode** · Unprotected **2 refunds / $30** · Protected **1 refund / $15** · [6/6 scenarios and 8 receipts](STRIPE_VERIFICATION.md)
 
-## New in ForgeHacks December 2026 (`forgehacks/sentinel-2026`)
+[Watch the 2:54.52 demo](docs/media/Ablate-Sentinel.mp4) · [English captions](docs/media/Ablate-Sentinel.srt) · [December contributions](FORGEHACKS_CONTRIBUTIONS.md) · [Evidence](#evidence)
 
-- **Resource-Level Drift & Concurrency Shield (`resource_locks`):** Blocks modified-argument and concurrent retries targeting any `PENDING`, `EXECUTING`, or `AMBIGUOUS` resource (`ablate/guard/identity.py`, `ablate/guard/store/sqlite.py`, `ablate/guard/fence.py`). `AMBIGUOUS` locks never auto-expire.
-- **Authoritative Reconciliation Guards:** Refuses auto-retry on paginated/truncated responses (`has_more: true` / `next_cursor`), enforces optional settle grace (`min_age_seconds`) and explicit `allow_auto_retry_on_absence` opt-in, and records SHA-256 `evidence_hash` (`ablate/guard/reconcile.py`).
-- **Intentional Repeat Fix:** Fixes the November baseline `StoreError("Invalid transition to EXECUTING")` crash when an operator approves `intent_repeat=True`.
-- **Verifiable Execution Receipts:** Emits `ExecutionReceipt` records labelled honestly as `HMAC_SHA256_AUTHENTICATED` (when `ABLATE_RECEIPT_SECRET` is set) or `UNKEYED_SHA256_CHECKSUM` (when unkeyed — detects accidental corruption, NOT attacker-authenticated).
-- **Hardened Live Security Command Center:** Bearer-token auth (`SENTINEL_OPERATOR_TOKEN`), approval replay protection (`409 Conflict`), emergency-override justification + receipt logging for manual lock releases (`ablate/sentinel_server.py`).
-- **Stripe Test Mode Adapter + Contract Tests:** Official REST adapter with strict `sk_test_`/`rk_test_` check (`ablate/guard/integrations/stripe_adapter.py`).
-- **Repaired Evaluation Harness:** Subprocess comparison against the actual frozen `v0.1-november-baseline` git worktree with 6 genuinely distinct OOD scenarios and raw `k/n` counts (`benchmarks/run_p0_evaluation.py`).
-- **Live OpenAI MCP Harness:** Ready-to-run real LLM-through-MCP comparison script (`examples/guard/live_openai_mcp_demo.py`).
+## Try the comparison
 
-## Quick Start
+From a checkout of `forgehacks/sentinel-2026`, use Python 3.12 in the repository root. No API keys, Node.js or billing account are required.
 
 ```powershell
-# 1. Install / use the project virtualenv
-.\.venv\Scripts\activate
-$env:PYTHONPATH="."
-
-# 2. Run the full test suite (offline; skips opt-in Postgres/live Stripe tests)
-.\.venv\Scripts\pytest tests/guard -q
-
-# 3. Start the Live Security Command Center (requires Bearer token for mutations)
-$env:SENTINEL_OPERATOR_TOKEN="replace-with-strong-random-token"
-$env:ABLATE_RECEIPT_SECRET="replace-with-hmac-signing-secret"
-.\.venv\Scripts\python -m ablate.sentinel_server --port 8080
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-demo.txt
+.\.venv\Scripts\python.exe -m ablate.sentinel_server --port 8080
 ```
 
-Health check: `GET http://127.0.0.1:8080/health`
+On macOS or Linux, use `python3.12` and `.venv/bin/python`. Open [the Command Center](http://127.0.0.1:8080). Inspect both refunds, open the protected receipt, then click **Run local simulation**. Only that last step creates fresh records, inside an isolated billing simulator.
 
-## Reproducing Evaluations
+![Side-by-side refund review showing the same authorization and two different totals](docs/media/refund-review.png)
+
+## Why changing one cent matters
+
+A new amount can give the same retry a different identity. Sentinel tracks both the **operation** and the **payment**. Until the first outcome is known, another refund on that payment must wait. A genuine second approval can proceed after the first is resolved.
+
+![Unprotected retries create a second refund. Sentinel looks up the successful first refund.](docs/lost-response.svg)
+
+## Evidence
+
+| Evidence source | What happened | What it establishes |
+|---|---|---|
+| [Recorded Gemini run](benchmarks/results/live_gemini_mcp_results.json) | Two tool calls per path. Unprotected $30, protected $15. | A live model retried a legitimate tool call through MCP against simulated billing. |
+| [Recorded Stripe Test Mode](benchmarks/results/stripe_test_mode_results.json) | 6/6 cases passed, including the control. Seven authorized refunds in five protected cases, zero extras. | A separate scripted runner used Stripe’s test API. [Charge read-back](benchmarks/results/stripe_test_mode_readback.json) confirmed all six totals. |
+| [Local Stripe contract mock](benchmarks/results/contract_test_mock_stripe_results.json) | 6/6 local cases. Additional tests cover pending, failed, canceled and action-required responses. | Controlled HTTP responses exercise failure handling without an account. |
+| [Offline billing evaluation](BENCHMARK_RESULTS.md) | Core 4/5 → 5/5. Six different scenarios 3/6 → 5/6. | The frozen baseline and Sentinel ran on the same cases. One concurrent legitimate refund was blocked. |
+
+The Gemini and Stripe runs were separate. No production payments were made. Small, designed trials do not estimate real-world loss rates.
+
+## Architecture
+
+The Model Context Protocol (MCP) gives an AI agent a standard way to call tools. Sentinel sits between the agent and tools that can change financial records. Its decisions use deterministic code. For the Stripe adapter, a stable idempotency key protects a single operation, while an operation ID in payment-provider metadata distinguishes equal amounts.
+
+![Agent, MCP, Sentinel checks, financial API and read-back path](docs/architecture.svg)
+
+If an upstream response disappears, Sentinel preserves the uncertain state. A matching successful record allows it to suppress the retry. Missing or inconclusive evidence requires review. Read the [state machine](ARCHITECTURE.md) and [security boundaries](SECURITY.md).
+
+## Reproduce the engineering checks
+
+Use a separate developer environment for the full dependency set. The release script starts the legacy backend on loopback with temporary databases and disables external test credentials.
 
 ```powershell
-# Frozen v0.1-november-baseline worktree vs Sentinel (core + 6 OOD scenarios, raw k/n)
-git worktree add --detach ..\.worktrees\nov-baseline v0.1-november-baseline
-.\.venv\Scripts\python benchmarks/run_p0_evaluation.py
-
-# Live LLM MCP demo (requires funded OPENAI_API_KEY)
-.\.venv\Scripts\python examples/guard/live_openai_mcp_demo.py
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe scripts/verify_release.py
+.\.venv\Scripts\python.exe -m ruff check ablate tests/guard scripts
 ```
 
-## Docker Deployment
+[Release checks](FINAL_SUBMISSION_CHECKLIST.md) cover the original 112 passes and the expanded suite. For the [frozen comparison](BENCHMARK_RESULTS.md) or [Stripe harness](STRIPE_VERIFICATION.md), use a disposable checkout. Reruns write new result files. The Stripe command without `--mock` creates test payments and refunds.
 
-```powershell
-docker build -f Dockerfile.sentinel -t ablate-sentinel .
-docker run -p 8080:8080 `
-  -e SENTINEL_OPERATOR_TOKEN="replace-with-strong-random-token" `
-  -e ABLATE_RECEIPT_SECRET="replace-with-hmac-signing-secret" `
-  ablate-sentinel
-```
+## Scope and provenance
 
-## Documentation
-
-- [FORGEHACKS_CONTRIBUTIONS.md](FORGEHACKS_CONTRIBUTIONS.md) — November vs December provenance
-- [ARCHITECTURE.md](ARCHITECTURE.md) — execution firewall pipeline & state machine
-- [SECURITY.md](SECURITY.md) — security controls, auth, receipt authenticity limits
-- [BENCHMARK_RESULTS.md](BENCHMARK_RESULTS.md) — evaluation tables & raw counts
-- [LIMITATIONS.md](LIMITATIONS.md) — honest external verification & scope limits
-- [SUBMISSION_READINESS.md](SUBMISSION_READINESS.md) — P0 release gate & status
+- **November** brought the transactional Buildathon proxy and earlier Guard mechanisms. The comparison snapshot was frozen on December 24 as `v0.1-november-baseline` at `a6d6024`.
+- **December** added payment-level protection, stricter reconciliation, execution receipts, Stripe fault and restart testing, the Gemini comparison and this Command Center. [Inspect the changes](FORGEHACKS_CONTRIBUTIONS.md).
+- The demo reads saved test evidence and uses a local simulator. It has no payment execution control. Keep the server on loopback. The separate [operator console](http://127.0.0.1:8080/operator) requires bearer authorization for approvals and manual releases. Read endpoints are local demo facilities.
+- A checksum can detect accidental corruption. It cannot authenticate a receipt against someone who can recompute it. See [limitations](LIMITATIONS.md) for concurrent operations and deployment constraints.

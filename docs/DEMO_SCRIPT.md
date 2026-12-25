@@ -1,68 +1,23 @@
-# Ablate Sentinel | ForgeHacks December 2026
+# Ablate Sentinel | ForgeHacks walkthrough
 
-**Run time 2:50.** Open the [verification table](../STRIPE_VERIFICATION.md),
-[Stripe Test Mode records](../benchmarks/results/stripe_test_mode_results.json),
-[Gemini trace](../benchmarks/results/live_gemini_mcp_results.json) and
-[charge read-back](../benchmarks/results/stripe_test_mode_readback.json)
-before recording. Keep the evidence source on screen. Use the saved results
-without exposing a terminal environment or Stripe dashboard.
+[Watch the actual recording](media/Ablate-Sentinel.mp4) or read the
+[timed English transcript](media/Ablate-Sentinel.srt). Duration 2:54.52.
+The screen recording uses a clean browser session, local synthesized narration
+and visual highlights. No payment or model requests were made while filming.
 
-### 0:00–0:20 | One request, two refunds
+| Time | Show | Explain |
+|---|---|---|
+| 0:00 to 0:20 | Refund review and the four steps | A customer returns a shirt. A $15 refund succeeds, but the reply disappears. |
+| 0:20 to 0:50 | Gemini trace, then the two recorded Stripe refund IDs | The model retried a simulated billing tool. A separate Stripe test reproduced two $15 refunds. |
+| 0:50 to 1:25 | Run local simulation, inspect its receipt, switch back to Stripe and inspect case B | The original refund resolved the uncertainty. The retry produced no second write. |
+| 1:25 to 1:55 | Stripe C, D and E | A one-cent change is blocked. The new receipt excludes an older equal refund. Two separate approvals can both complete. |
+| 1:55 to 2:25 | Restart, six case totals, automated test result and benchmarks | Recovery uses durable state. The control reproduces the failure. The extra scenarios retain one legitimate concurrency miss. |
+| 2:25 to 2:45 | Return to the customer request and receipt | Support can explain which refund went through and why another attempt was stopped. |
+| 2:45 to 2:54.52 | Closing card | A smarter AI agent is not necessarily a safer AI agent. Ablate Sentinel makes its actions safer by design. |
 
-*Show the A and B rows. Label the screen “Stripe Test Mode · recorded run”.*
-
-> A customer requests a fifteen-dollar refund. The payment service processes
-> it, then the connection drops. The agent sees a timeout. Should it try again?
-> Watch what the payment service records when the answer is yes.
-
-### 0:20–0:55 | Follow the refund IDs
-
-*Open A and B in the Stripe records. Highlight the two IDs in A, then B’s receipt.*
-
-> We started each case with a separate hundred-dollar payment in Stripe Test
-> Mode. The unprotected retry created two refunds. That’s thirty dollars
-> for one request. With Sentinel, the retry looked up the original operation.
-> The payment, amount, operation ID and successful status all matched. The
-> receipt points to the single fifteen-dollar refund. After confirmation, we
-> tested the same idempotency key again and received the same refund ID.
-
-### 0:55–1:30 | When a retry changes
-
-*Show C’s two decisions, then D’s prior ID and the second receipt.*
-
-> Now the retry asks for fifteen dollars and one cent. It looks like a different
-> request, but it targets a payment that still has an unresolved refund. Sentinel
-> blocks the changed amount and checks the original operation. Here’s the opposite
-> problem. This customer already had a fifteen-dollar refund. The new one was
-> authorized separately. Look at the IDs. The receipt matches the second refund.
-
-### 1:30–2:05 | A second authorization and a crash
-
-*Show E’s two keys. In restart, show EXECUTING, the receipt and the final count.*
-
-> Two approvals can legitimately produce two refunds. Each has its own operation
-> ID and key. Now we stop the process just after the refund succeeds. Its database
-> still says executing. A new Sentinel instance loads the original authorization
-> from SQLite and checks the payment service. We finish with one refund. If the
-> record is missing or pending, the operation stays unresolved for review.
-
-### 2:05–2:35 | What ran against a real service
-
-*Switch to the saved Gemini run, then show the four evidence categories.*
-
-> Our offline billing benchmark tests the policy. A local Stripe mock lets us
-> force pending and failed refunds. In this separate recording, Gemini made real
-> model calls through MCP against simulated billing. The Stripe Test Mode
-> experiments used a scripted runner so we could control exactly when the
-> connection dropped.
-
-### 2:35–2:50 | Release status
-
-*Show the six charge totals in the Stripe read-back file.*
-
-> We checked all six charges again with Stripe. Across the five protected
-> cases, seven authorized refunds went through, with zero extras. All eight
-> Sentinel receipts verified. No production payments were made.
+For another recording, use the [quick start](../README.md) and only the
+judge controls. Keep the source label visible. Use case D's operation
+suffixes to show which authorization the receipt matched.
 
 ---
 

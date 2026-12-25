@@ -1,66 +1,42 @@
-# ForgeHacks December 2026 — Provenance & Contribution Disclosure
+# ForgeHacks contribution record
 
-To maintain complete transparency for judges and organizers, this document cleanly
-separates what existed in the **frozen November 2026 baseline** from what was
-engineered during **ForgeHacks December 2026**.
+**Ablate Sentinel extends an existing project.** The submission is the December work on safe execution of agent-issued financial actions. The underlying Buildathon application and earlier Guard work are excluded from the claim of new work.
 
-- **Frozen November 2026 baseline tag:** `v0.1-november-baseline` (commit `a6d6024`, branch `baseline/november-2026`)
-- **ForgeHacks December 2026 branch:** `forgehacks/sentinel-2026`
-- **Verify diff yourself:** `git diff v0.1-november-baseline..forgehacks/sentinel-2026 --stat`
+## Prior work
 
-## Pre-Existing Capabilities (November 2026 Baseline — `v0.1-november-baseline`)
+The original Google Buildathon application staged changes across simulated ERP, warehouse and billing services, checked invariants and attempted compensating operations. The November 21 repository history includes the Mission Control UI at `a2677c2`.
 
-- Core MCP transparent proxy (`ablate/guard/proxy.py`, `ablate/guard/upstream.py`)
-- Exact-effect-identity idempotency fence (`ablate/guard/fence.py`, `ablate/guard/identity.py`)
-- Basic read-tool reconciliation (`ablate/guard/reconcile.py`)
-- Policy engine (`ablate/guard/policy/`)
-- Hash-chained SQLite/Postgres audit log (`ablate/guard/audit.py`, `ablate/guard/store/`)
-- Approval queue (`ablate/guard/approvals.py`) and compensation helper (`ablate/guard/compensate.py`)
-- Deterministic billing test world (`ablate/world/billing/`)
-- 71 passing Guard unit/integration/chaos tests (`tests/guard/`)
+The comparison snapshot labelled November Guard was committed on **December 24** as `a6d6024` and tagged `v0.1-november-baseline`. Its commit date does not establish when every file was authored. We conservatively count the entire snapshot as prior work, including the transparent MCP proxy, exact-operation fence, basic read-back, policy engine, approval queue, audit log, billing simulator and 71 reported Guard tests.
 
-> **Organizer Eligibility Note:** Please confirm with ForgeHacks organizers that
-> substantially extending an existing project on a separate frozen-baseline branch
-> satisfies the December 2026 event's existing-project rules.
+## December work
 
-## New Engineering Contributions (ForgeHacks December 2026)
+| Date | Commit | What changed | Where to inspect |
+|---|---|---|---|
+| Dec 24 | `01574fb` | Added resource locks across changed arguments, stricter reconciliation, approved-repeat handling, receipts, Stripe adapter, initial evaluation and Command Center. | [Fence](ablate/guard/fence.py), [reconciliation](ablate/guard/reconcile.py), [receipts](ablate/guard/receipts.py) |
+| Dec 24 | `f2d4504` | Added authenticated operator decisions, replay checks, emergency release requirements and actual frozen-worktree comparison. Distinguished six new cases from earlier seed variants. | [Evaluation](BENCHMARK_RESULTS.md), [server tests](tests/guard/test_sentinel_server.py) |
+| Dec 24 | `91d3bc8` | Recorded a real Gemini agent using MCP against simulated billing. Two attempts produced $30 without protection and $15 with Sentinel. | [Model trajectory](benchmarks/results/live_gemini_mcp_results.json) |
+| Dec 25 | `e2d59f1` | Added operation metadata, stable upstream keys, successful-status matching, test payments, durable restart verification and read-back. Preserved prior failures. | [Stripe verification](STRIPE_VERIFICATION.md), [prior attempts](benchmarks/results/stripe_test_mode_prior_attempts.json) |
+| Dec 26 IST | `a69d32a` | Added the side-by-side review, filtered evidence API, offline-only judge control, tests, architecture diagrams and narrated screen recording. | [Viewer](ablate/command_center.html), [evidence checks](ablate/judge_evidence.py), [recording](docs/media/Ablate-Sentinel.mp4) |
 
-1. **Resource-Level Drift & Concurrency Shield (`resource_locks`)**
-   - Files: `ablate/guard/identity.py`, `ablate/guard/store/sqlite.py`, `ablate/guard/store/migrations/003_sentinel.sql`, `ablate/guard/fence.py`
-   - Fixes the November vulnerability where an agent retrying an `AMBIGUOUS` or `IN_FLIGHT`
-     refund with *modified arguments* (e.g., `$15.00 → $15.01`) computed a different
-     `effect_identity` and bypassed the fence, causing a duplicate refund.
-   - `AMBIGUOUS` resource locks never auto-expire until reconciled or explicitly released by a human operator.
+## How to audit
 
-2. **Authoritative Reconciliation Guards**
-   - Files: `ablate/guard/reconcile.py`, `ablate/guard/config.py`
-   - Refuses to conclude `FAILED` (auto-retry) from paginated/truncated responses (`has_more: true` or `next_cursor`).
-   - Enforces optional settle grace period (`min_age_seconds`) and explicit `allow_auto_retry_on_absence` opt-in.
-   - Records deterministic SHA-256 `evidence_hash` and summary for every reconciliation check.
+```sh
+git log --format="%h %as %s" a2677c2..HEAD
+git diff --stat a2677c2..v0.1-november-baseline
+git diff --stat v0.1-november-baseline..HEAD
+git diff --exit-code e2d59f1..HEAD -- benchmarks/results
+```
 
-3. **Intentional Repeat Execution Fix**
-   - Files: `ablate/guard/store/sqlite.py`, `ablate/guard/fence.py`
-   - Fixes the November baseline bug where approving an `intent_repeat=True` call threw
-     `StoreError("Invalid transition to EXECUTING")` because `attempt` was not bumped from `COMMITTED -> PENDING`.
+The tag names the exact comparison tree. The [offline evaluation](benchmarks/results/p0_eval_results.json) ran it in a separate worktree. The earlier arena used changed seeds, while the later evaluation includes six distinct additional scenarios. These are team-designed scenarios, without independent external validation.
 
-4. **Tamper-Evident Verifiable Execution Receipts**
-   - Files: `ablate/guard/receipts.py`, `ablate/guard/proxy.py`
-   - Seals every non-READ decision with a SHA-256 (or HMAC-SHA256 via `ABLATE_RECEIPT_SECRET`) receipt binding identity, resource lock, args hash, state transition, upstream evidence hash, and decision.
+## Eligibility and disclosure
 
-5. **Audit Completeness & MCP SDK v2 `MCPError` Fix**
-   - Files: `ablate/guard/proxy.py`
-   - Fixes missing `tenant`, `session`, `run_id`, `args_redacted` on `TimeoutError`/`MCPError`/`ERROR_UNKNOWN_TOOL` audit paths.
-   - Fixes MCP SDK v2 `MCPError(code=..., message=...)` constructor signature crash on unknown tools.
+The [rules](https://forgehacks-december-2026.devpost.com/rules) require substantial event-period work and disclosure of pre-existing work. Organizer confirmation has not been received. Check all team members’ eligibility, consent where applicable, and any prior October submission history before filing. AI tools assisted development and release preparation. The live Gemini trajectory is the separate evidence of AI use in the product.
 
-6. **Stripe Test Mode Integration Adapter + Contract Tests**
-   - Files: `ablate/guard/integrations/stripe_adapter.py`, `tests/guard/test_stripe_contract.py`
-   - Enforces `sk_test_`/`rk_test_` key guard, official `Idempotency-Key` header, authoritative `GET /v1/refunds` reconciliation, and verifiable receipts.
-   - Note: `STRIPE_TEST_KEY` was unset in this environment; verified offline via local mock Stripe REST contract server.
+### Organizer message · draft only
 
-7. **Independent Adversarial Evaluation Arena**
-   - Files: `benchmarks/run_sentinel_arena.py`, `benchmarks/results/sentinel_arena_results.json`
-   - Compares 5 systems across main (50 runs/system) and independent holdout (30 runs/system) splits.
+Hello ForgeHacks team,
 
-8. **Live Security Command Center & Deployment**
-   - Files: `ablate/sentinel_server.py`, `tests/guard/test_sentinel_server.py`, `Dockerfile.sentinel`, `.env.example`
-   - Real backend-connected side-by-side demo, human intervention queue, active resource locks, live arena metrics, receipt verification badge, and `/health` endpoint.
+We plan to enter Ablate Sentinel in AI + Cybersecurity. Our November Google Buildathon project handled staged operations across simulated enterprise services. We also treat the original Guard proxy, exact-request matching and basic reconciliation as prior work. During the December event we built payment-level retry protection, evidence-based recovery, execution receipts, a Stripe Test Mode experiment suite and a new dashboard. We have preserved a baseline tag and a commit-by-commit disclosure.
+
+Does this extension qualify under the existing-project rule if we submit only the December contribution for judging? We can provide the diff and test evidence. Thank you.

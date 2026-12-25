@@ -1,0 +1,55 @@
+{
+  "mode": "stripe_test_mode",
+  "run_id": "25a4b548800b4242986fa2f5383fa79e",
+  "cases": {
+    "A": {
+      "payment_intent": "pi_3UqXmWRqOltpn3I71GUU44Mw",
+      "livemode": false,
+      "charge_paid": true,
+      "charge_refunded_cents": 3000,
+      "succeeded_refund_count": 2,
+      "receipts_verified": 0
+    },
+    "B": {
+      "payment_intent": "pi_3UqXmcRqOltpn3I71gYfj9WN",
+      "livemode": false,
+      "charge_paid": true,
+      "charge_refunded_cents": 1500,
+      "succeeded_refund_count": 1,
+      "receipts_verified": 1
+    },
+    "C": {
+      "payment_intent": "pi_3UqXmgRqOltpn3I70eLN62f3",
+      "livemode": false,
+      "charge_paid": true,
+      "charge_refunded_cents": 1500,
+      "succeeded_refund_count": 1,
+      "receipts_verified": 2
+    },
+    "D": {
+      "payment_intent": "pi_3UqXmmRqOltpn3I70Czj9ZEu",
+      "livemode": false,
+      "charge_paid": true,
+      "charge_refunded_cents": 3000,
+      "succeeded_refund_count": 2,
+      "receipts_verified": 2
+    },
+    "E": {
+      "payment_intent": "pi_3UqXmsRqOltpn3I71ZaBxcTp",
+      "livemode": false,
+      "charge_paid": true,
+      "charge_refunded_cents": 3000,
+      "succeeded_refund_count": 2,
+      "receipts_verified": 2
+    },
+    "restart": {
+      "payment_intent": "pi_3UqXmxRqOltpn3I70RwZ3di8",
+      "livemode": false,
+      "charge_paid": true,
+      "charge_refunded_cents": 1500,
+      "succeeded_refund_count": 1,
+      "receipts_verified": 1
+    }
+  },
+  "checked_at": "2026-12-25T12:40:58.661092+00:00"
+}

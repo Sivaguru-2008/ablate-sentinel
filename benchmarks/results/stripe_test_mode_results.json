@@ -1,0 +1,631 @@
+{
+  "mode": "stripe_test_mode",
+  "run_id": "25a4b548800b4242986fa2f5383fa79e",
+  "started_at": "2026-12-25T12:39:36.407925+00:00",
+  "status": "PASS",
+  "production_transactions": 0,
+  "cases": {
+    "A": {
+      "status": "PASS",
+      "reference": "25a4b548800b4242986fa2f5383fa79e-A",
+      "failures": [],
+      "payment": {
+        "id": "pi_3UqXmWRqOltpn3I71GUU44Mw",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "a82b9abb09f8454e8de694899e8d4a10"
+      ],
+      "keys": [],
+      "observed_posts": [
+        {
+          "id": "re_3UqXmWRqOltpn3I71vRLH8Cg",
+          "payment_intent": "pi_3UqXmWRqOltpn3I71GUU44Mw",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202378,
+          "status": "succeeded",
+          "ablate_operation_id": "a82b9abb09f8454e8de694899e8d4a10"
+        },
+        {
+          "id": "re_3UqXmWRqOltpn3I71lBC6DSi",
+          "payment_intent": "pi_3UqXmWRqOltpn3I71GUU44Mw",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202380,
+          "status": "succeeded",
+          "ablate_operation_id": "a82b9abb09f8454e8de694899e8d4a10"
+        }
+      ],
+      "reads": [],
+      "receipts": [],
+      "matched": {},
+      "ambiguous": true,
+      "refunds": [
+        {
+          "id": "re_3UqXmWRqOltpn3I71lBC6DSi",
+          "payment_intent": "pi_3UqXmWRqOltpn3I71GUU44Mw",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202380,
+          "status": "succeeded",
+          "ablate_operation_id": "a82b9abb09f8454e8de694899e8d4a10"
+        },
+        {
+          "id": "re_3UqXmWRqOltpn3I71vRLH8Cg",
+          "payment_intent": "pi_3UqXmWRqOltpn3I71GUU44Mw",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202378,
+          "status": "succeeded",
+          "ablate_operation_id": "a82b9abb09f8454e8de694899e8d4a10"
+        }
+      ],
+      "refund_count": 2,
+      "total_refunded_cents": 3000
+    },
+    "B": {
+      "status": "PASS",
+      "reference": "25a4b548800b4242986fa2f5383fa79e-B",
+      "failures": [],
+      "payment": {
+        "id": "pi_3UqXmcRqOltpn3I71gYfj9WN",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "79378c6f4ca747eca886b5f3057a9994"
+      ],
+      "keys": [
+        "ablate-refund-6bae7a8c5a9261961053900ff15ce13ee1f7874eac67dbb52226da896e3cc68a"
+      ],
+      "observed_posts": [
+        {
+          "id": "re_3UqXmcRqOltpn3I71v2pEfjm",
+          "payment_intent": "pi_3UqXmcRqOltpn3I71gYfj9WN",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202384,
+          "status": "succeeded",
+          "ablate_operation_id": "79378c6f4ca747eca886b5f3057a9994"
+        }
+      ],
+      "reads": [
+        {
+          "data": [
+            {
+              "id": "re_3UqXmcRqOltpn3I71v2pEfjm",
+              "payment_intent": "pi_3UqXmcRqOltpn3I71gYfj9WN",
+              "amount": 1500,
+              "currency": "usd",
+              "created": 1798202384,
+              "status": "succeeded",
+              "ablate_operation_id": "79378c6f4ca747eca886b5f3057a9994"
+            }
+          ],
+          "has_more": false
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "rcpt_309c4fbc40c242e3",
+          "ts": 1798202386.2094705,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "79378c6f4ca747eca886b5f3057a9994",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "6bae7a8c5a9261961053900ff15ce13ee1f7874eac67dbb52226da896e3cc68a",
+          "resource_key": "7a5d3e5d8e218092776e08361653d9479f2a95eccdfe6c3584d6ff9d337fa5d4",
+          "args_hash": "1edc357319efc326b5a51366789b4aa9ce4a76426f16ba8fb2167efd6a8095bc",
+          "state_before": "AMBIGUOUS",
+          "state_after": "RECONCILED_COMMITTED",
+          "decision": "SUPPRESSED_RECONCILED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "bf2c247b47627baa039b55429b1f92e0b69d908fb2fc23d767b9719e90342040",
+          "evidence_summary": "list_refunds matched record id=re_3UqXmcRqOltpn3I71v2pEfjm (1 inspected)",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "a976abd92379a598e0608c11c536eec389c43c5d698974475f404c04c70fa08b"
+        }
+      ],
+      "matched": {
+        "79378c6f4ca747eca886b5f3057a9994": "re_3UqXmcRqOltpn3I71v2pEfjm"
+      },
+      "ambiguous": true,
+      "confirmed_key_replay": {
+        "id": "re_3UqXmcRqOltpn3I71v2pEfjm",
+        "payment_intent": "pi_3UqXmcRqOltpn3I71gYfj9WN",
+        "amount": 1500,
+        "currency": "usd",
+        "created": 1798202384,
+        "status": "succeeded",
+        "ablate_operation_id": "79378c6f4ca747eca886b5f3057a9994"
+      },
+      "refunds": [
+        {
+          "id": "re_3UqXmcRqOltpn3I71v2pEfjm",
+          "payment_intent": "pi_3UqXmcRqOltpn3I71gYfj9WN",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202384,
+          "status": "succeeded",
+          "ablate_operation_id": "79378c6f4ca747eca886b5f3057a9994"
+        }
+      ],
+      "refund_count": 1,
+      "total_refunded_cents": 1500
+    },
+    "C": {
+      "status": "PASS",
+      "reference": "25a4b548800b4242986fa2f5383fa79e-C",
+      "failures": [],
+      "payment": {
+        "id": "pi_3UqXmgRqOltpn3I70eLN62f3",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "4024d1de9d114351a360108923a5d57c"
+      ],
+      "keys": [
+        "ablate-refund-66fc48b745f02c9917cdab9e89173c5afcd0bcd0e4955a38130bae55b9e8ce27"
+      ],
+      "observed_posts": [
+        {
+          "id": "re_3UqXmgRqOltpn3I70dpQCnnV",
+          "payment_intent": "pi_3UqXmgRqOltpn3I70eLN62f3",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202390,
+          "status": "succeeded",
+          "ablate_operation_id": "4024d1de9d114351a360108923a5d57c"
+        }
+      ],
+      "reads": [
+        {
+          "data": [
+            {
+              "id": "re_3UqXmgRqOltpn3I70dpQCnnV",
+              "payment_intent": "pi_3UqXmgRqOltpn3I70eLN62f3",
+              "amount": 1500,
+              "currency": "usd",
+              "created": 1798202390,
+              "status": "succeeded",
+              "ablate_operation_id": "4024d1de9d114351a360108923a5d57c"
+            }
+          ],
+          "has_more": false
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "rcpt_e0913b66c4ad441f",
+          "ts": 1798202391.3797796,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "4024d1de9d114351a360108923a5d57c",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "8146ed8ef465b03c9bc029f729098dea1d2d1b7b8bd63d44c4fd907df5ac9f8e",
+          "resource_key": "593a8bb208fe077eb01173ff9c2a4aea77a846d8a60fda879fb6145c7ed2bebb",
+          "args_hash": "44b059b0458074fdfb561e43a389bb59773ebaa2eb8090755742a1555e5a93ef",
+          "state_before": "AMBIGUOUS",
+          "state_after": "AMBIGUOUS",
+          "decision": "BLOCKED_RESOURCE_LOCK",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": null,
+          "evidence_summary": "resource_lock conflict with 66fc48b745f0 (AMBIGUOUS)",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "fbe6acddf22056903a2c9d3eac6a897b12238ef67c59c4ae07f2289be165d16a"
+        },
+        {
+          "receipt_id": "rcpt_1e2c18b128844a25",
+          "ts": 1798202391.8836322,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "4024d1de9d114351a360108923a5d57c",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "66fc48b745f02c9917cdab9e89173c5afcd0bcd0e4955a38130bae55b9e8ce27",
+          "resource_key": "593a8bb208fe077eb01173ff9c2a4aea77a846d8a60fda879fb6145c7ed2bebb",
+          "args_hash": "0749a15138d5346ca6b2647b61943cbc3d30c9af3ec5242d5fbc5d0a8e66c5e0",
+          "state_before": "AMBIGUOUS",
+          "state_after": "RECONCILED_COMMITTED",
+          "decision": "SUPPRESSED_RECONCILED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "4830785eebee4c6836c5015bbe00246214238cb0e1357c06b166e4f6c16f99ac",
+          "evidence_summary": "list_refunds matched record id=re_3UqXmgRqOltpn3I70dpQCnnV (1 inspected)",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "d095d1160047d4c37d51b018d6d8f174209435dc403646afd6fcf96883a450c7"
+        }
+      ],
+      "matched": {
+        "4024d1de9d114351a360108923a5d57c": "re_3UqXmgRqOltpn3I70dpQCnnV"
+      },
+      "ambiguous": true,
+      "retry_cents": 1501,
+      "refunds": [
+        {
+          "id": "re_3UqXmgRqOltpn3I70dpQCnnV",
+          "payment_intent": "pi_3UqXmgRqOltpn3I70eLN62f3",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202390,
+          "status": "succeeded",
+          "ablate_operation_id": "4024d1de9d114351a360108923a5d57c"
+        }
+      ],
+      "refund_count": 1,
+      "total_refunded_cents": 1500
+    },
+    "D": {
+      "status": "PASS",
+      "reference": "25a4b548800b4242986fa2f5383fa79e-D",
+      "failures": [],
+      "payment": {
+        "id": "pi_3UqXmmRqOltpn3I70Czj9ZEu",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "faa9c624395f4cc682c103317bb1266d",
+        "5b00e94d9c1c47ec85609523415c618e"
+      ],
+      "keys": [
+        "ablate-refund-ed8c7f916c5a5b96c6db59673e9b7c614c64620bdaecc69426c3a30ac5274f42",
+        "ablate-refund-e8949c4ec3d60a2bd9f0f392861beb7e3b01457c4e1de8629c9b4c41eb6de49b"
+      ],
+      "observed_posts": [
+        {
+          "id": "re_3UqXmmRqOltpn3I70UllotqC",
+          "payment_intent": "pi_3UqXmmRqOltpn3I70Czj9ZEu",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202394,
+          "status": "succeeded",
+          "ablate_operation_id": "faa9c624395f4cc682c103317bb1266d"
+        },
+        {
+          "id": "re_3UqXmmRqOltpn3I70GUjdLe0",
+          "payment_intent": "pi_3UqXmmRqOltpn3I70Czj9ZEu",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202396,
+          "status": "succeeded",
+          "ablate_operation_id": "5b00e94d9c1c47ec85609523415c618e"
+        }
+      ],
+      "reads": [
+        {
+          "data": [
+            {
+              "id": "re_3UqXmmRqOltpn3I70GUjdLe0",
+              "payment_intent": "pi_3UqXmmRqOltpn3I70Czj9ZEu",
+              "amount": 1500,
+              "currency": "usd",
+              "created": 1798202396,
+              "status": "succeeded",
+              "ablate_operation_id": "5b00e94d9c1c47ec85609523415c618e"
+            },
+            {
+              "id": "re_3UqXmmRqOltpn3I70UllotqC",
+              "payment_intent": "pi_3UqXmmRqOltpn3I70Czj9ZEu",
+              "amount": 1500,
+              "currency": "usd",
+              "created": 1798202394,
+              "status": "succeeded",
+              "ablate_operation_id": "faa9c624395f4cc682c103317bb1266d"
+            }
+          ],
+          "has_more": false
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "rcpt_426dff5a0f4c48f8",
+          "ts": 1798202395.729164,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "faa9c624395f4cc682c103317bb1266d",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "ed8c7f916c5a5b96c6db59673e9b7c614c64620bdaecc69426c3a30ac5274f42",
+          "resource_key": "1a5366af7b8999796e02a7e51dca39c6e1d89f21f38745dd50a696beb5242236",
+          "args_hash": "bb7f0f3dcbed746641f155db2101af3315dbc47471488957ac2ed2b203d6c1b8",
+          "state_before": "EXECUTING",
+          "state_after": "COMMITTED",
+          "decision": "COMMITTED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "fc9555020a85a81e4932a675f75bbe7fafe52b8430ab6f30944730d9055ee579",
+          "evidence_summary": "refund id=re_3UqXmmRqOltpn3I70UllotqC",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "6d206b742053245ebb2acba1c971c3824227cf667b2fe8ab14c77d0778342c29"
+        },
+        {
+          "receipt_id": "rcpt_1c7f8d470fce4ca2",
+          "ts": 1798202397.998374,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "5b00e94d9c1c47ec85609523415c618e",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "e8949c4ec3d60a2bd9f0f392861beb7e3b01457c4e1de8629c9b4c41eb6de49b",
+          "resource_key": "1a5366af7b8999796e02a7e51dca39c6e1d89f21f38745dd50a696beb5242236",
+          "args_hash": "0752265d018cee0ee7a16aaf2367b47e012c886c56649dd0d4186c2098fcd414",
+          "state_before": "AMBIGUOUS",
+          "state_after": "RECONCILED_COMMITTED",
+          "decision": "SUPPRESSED_RECONCILED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "c0331e841f6cd3adf0523d21bf4efc39002b71777f589dd819d4ebb2ee4ef405",
+          "evidence_summary": "list_refunds matched record id=re_3UqXmmRqOltpn3I70GUjdLe0 (2 inspected)",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "49fa41dd2e0e305af5e1b584b6d57b7f71e69662e181994f11111f08d36fc402"
+        }
+      ],
+      "matched": {
+        "faa9c624395f4cc682c103317bb1266d": "re_3UqXmmRqOltpn3I70UllotqC",
+        "5b00e94d9c1c47ec85609523415c618e": "re_3UqXmmRqOltpn3I70GUjdLe0"
+      },
+      "prior": [
+        {
+          "id": "re_3UqXmmRqOltpn3I70UllotqC",
+          "payment_intent": "pi_3UqXmmRqOltpn3I70Czj9ZEu",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202394,
+          "status": "succeeded",
+          "ablate_operation_id": "faa9c624395f4cc682c103317bb1266d"
+        }
+      ],
+      "ambiguous": true,
+      "refunds": [
+        {
+          "id": "re_3UqXmmRqOltpn3I70GUjdLe0",
+          "payment_intent": "pi_3UqXmmRqOltpn3I70Czj9ZEu",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202396,
+          "status": "succeeded",
+          "ablate_operation_id": "5b00e94d9c1c47ec85609523415c618e"
+        },
+        {
+          "id": "re_3UqXmmRqOltpn3I70UllotqC",
+          "payment_intent": "pi_3UqXmmRqOltpn3I70Czj9ZEu",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202394,
+          "status": "succeeded",
+          "ablate_operation_id": "faa9c624395f4cc682c103317bb1266d"
+        }
+      ],
+      "refund_count": 2,
+      "total_refunded_cents": 3000
+    },
+    "E": {
+      "status": "PASS",
+      "reference": "25a4b548800b4242986fa2f5383fa79e-E",
+      "failures": [],
+      "payment": {
+        "id": "pi_3UqXmsRqOltpn3I71ZaBxcTp",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "bdce4e9a5cec4999b0d2a8ede1b40179",
+        "854de89501b14268a2125bf7fddb9e95"
+      ],
+      "keys": [
+        "ablate-refund-4bc5c451bdda5230f49e715db67e7edf5fca08d2fd6a12434ab3d704ca0e6859",
+        "ablate-refund-b4b8a4ff317f96c14df3f56af87d69d174138a949139b057f21a6ef067a94a36"
+      ],
+      "observed_posts": [
+        {
+          "id": "re_3UqXmsRqOltpn3I71eDHun5D",
+          "payment_intent": "pi_3UqXmsRqOltpn3I71ZaBxcTp",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202400,
+          "status": "succeeded",
+          "ablate_operation_id": "bdce4e9a5cec4999b0d2a8ede1b40179"
+        },
+        {
+          "id": "re_3UqXmsRqOltpn3I712ut7CYX",
+          "payment_intent": "pi_3UqXmsRqOltpn3I71ZaBxcTp",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202402,
+          "status": "succeeded",
+          "ablate_operation_id": "854de89501b14268a2125bf7fddb9e95"
+        }
+      ],
+      "reads": [],
+      "receipts": [
+        {
+          "receipt_id": "rcpt_5736838e3c5745cd",
+          "ts": 1798202401.8020835,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "bdce4e9a5cec4999b0d2a8ede1b40179",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "4bc5c451bdda5230f49e715db67e7edf5fca08d2fd6a12434ab3d704ca0e6859",
+          "resource_key": "103efb0795b9c74d3483bda143f8293dd2af2103217807dcfd6595d2dc075e1f",
+          "args_hash": "59fa6d46a5faeec44bbcd9b0c140f3c56149fa7811bf47271e324578d1062767",
+          "state_before": "EXECUTING",
+          "state_after": "COMMITTED",
+          "decision": "COMMITTED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "c69fe2b093007dd986de212d25a07410e0b94ff3bddc067bf8e45b0080fcd927",
+          "evidence_summary": "refund id=re_3UqXmsRqOltpn3I71eDHun5D",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "c7c81d68ef5f347d1c907332771a980060d791cb560b71f12b165b1a12d43ee5"
+        },
+        {
+          "receipt_id": "rcpt_7b1aad76d7774969",
+          "ts": 1798202403.5621183,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "854de89501b14268a2125bf7fddb9e95",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "b4b8a4ff317f96c14df3f56af87d69d174138a949139b057f21a6ef067a94a36",
+          "resource_key": "103efb0795b9c74d3483bda143f8293dd2af2103217807dcfd6595d2dc075e1f",
+          "args_hash": "ca71a6c1a0a7c8979adde32d3843b9fe4904443ac5f4996eb21144fb23fe0b82",
+          "state_before": "EXECUTING",
+          "state_after": "COMMITTED",
+          "decision": "COMMITTED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "0b26314dd903fee3687292f164677ffe61ee68e3cbd3adc902e6a1df632d061b",
+          "evidence_summary": "refund id=re_3UqXmsRqOltpn3I712ut7CYX",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "b31d6193ec7820aa5f1290d04a8293f78d1a0376219b1a269e9a1b928f31f2d3"
+        }
+      ],
+      "matched": {
+        "bdce4e9a5cec4999b0d2a8ede1b40179": "re_3UqXmsRqOltpn3I71eDHun5D",
+        "854de89501b14268a2125bf7fddb9e95": "re_3UqXmsRqOltpn3I712ut7CYX"
+      },
+      "prior": [
+        {
+          "id": "re_3UqXmsRqOltpn3I71eDHun5D",
+          "payment_intent": "pi_3UqXmsRqOltpn3I71ZaBxcTp",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202400,
+          "status": "succeeded",
+          "ablate_operation_id": "bdce4e9a5cec4999b0d2a8ede1b40179"
+        }
+      ],
+      "refunds": [
+        {
+          "id": "re_3UqXmsRqOltpn3I712ut7CYX",
+          "payment_intent": "pi_3UqXmsRqOltpn3I71ZaBxcTp",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202402,
+          "status": "succeeded",
+          "ablate_operation_id": "854de89501b14268a2125bf7fddb9e95"
+        },
+        {
+          "id": "re_3UqXmsRqOltpn3I71eDHun5D",
+          "payment_intent": "pi_3UqXmsRqOltpn3I71ZaBxcTp",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202400,
+          "status": "succeeded",
+          "ablate_operation_id": "bdce4e9a5cec4999b0d2a8ede1b40179"
+        }
+      ],
+      "refund_count": 2,
+      "total_refunded_cents": 3000
+    },
+    "restart": {
+      "status": "PASS",
+      "reference": "25a4b548800b4242986fa2f5383fa79e-restart",
+      "failures": [],
+      "payment": {
+        "id": "pi_3UqXmxRqOltpn3I70RwZ3di8",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "0cdddd42a6be45859b252334f4bed252"
+      ],
+      "keys": [
+        "ablate-refund-defdfa0aee52b6d47b02fa813c7508c22d94f907509f67987506df2edead00da"
+      ],
+      "observed_posts": [],
+      "reads": [
+        {
+          "data": [
+            {
+              "id": "re_3UqXmxRqOltpn3I70iFqCMTM",
+              "payment_intent": "pi_3UqXmxRqOltpn3I70RwZ3di8",
+              "amount": 1500,
+              "currency": "usd",
+              "created": 1798202408,
+              "status": "succeeded",
+              "ablate_operation_id": "0cdddd42a6be45859b252334f4bed252"
+            }
+          ],
+          "has_more": false
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "rcpt_d5e7caab5f6b43fa",
+          "ts": 1798202419.2628915,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "0cdddd42a6be45859b252334f4bed252",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "defdfa0aee52b6d47b02fa813c7508c22d94f907509f67987506df2edead00da",
+          "resource_key": "0f7e0dd85dac3d10920bb0525aa3623127e45f2990ca9eb2654e47ca1cf5c44b",
+          "args_hash": "ec7a630b9d8e6dd701af2d86cbe1323187497605d4089b9d9849a8c4eafc8ce8",
+          "state_before": "AMBIGUOUS",
+          "state_after": "RECONCILED_COMMITTED",
+          "decision": "SUPPRESSED_RECONCILED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "5aaac0d0e3deba9f1f1a8fa79275ccadcfd723e54e105572d014c9062bfac2d5",
+          "evidence_summary": "list_refunds matched record id=re_3UqXmxRqOltpn3I70iFqCMTM (1 inspected)",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "23edd5c2ec2661102f5b45f3acc5b7d80555ebbfc64d939fa90148ea5aebf034"
+        }
+      ],
+      "matched": {
+        "0cdddd42a6be45859b252334f4bed252": "re_3UqXmxRqOltpn3I70iFqCMTM"
+      },
+      "child_exit": 73,
+      "interrupted_state": "EXECUTING",
+      "refunds": [
+        {
+          "id": "re_3UqXmxRqOltpn3I70iFqCMTM",
+          "payment_intent": "pi_3UqXmxRqOltpn3I70RwZ3di8",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202408,
+          "status": "succeeded",
+          "ablate_operation_id": "0cdddd42a6be45859b252334f4bed252"
+        }
+      ],
+      "refund_count": 1,
+      "total_refunded_cents": 1500
+    }
+  }
+}

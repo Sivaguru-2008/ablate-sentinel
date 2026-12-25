@@ -1,0 +1,160 @@
+[
+  {
+    "mode": "stripe_test_mode",
+    "run_id": "b0d74fab664540faa9ce813cf27c620f",
+    "started_at": "2026-12-25T12:28:09.104706+00:00",
+    "status": "BLOCKED",
+    "production_transactions": 0,
+    "cases": {
+      "A": {
+        "status": "NOT_RUN"
+      },
+      "B": {
+        "status": "NOT_RUN"
+      },
+      "C": {
+        "status": "NOT_RUN"
+      },
+      "D": {
+        "status": "NOT_RUN"
+      },
+      "E": {
+        "status": "NOT_RUN"
+      },
+      "restart": {
+        "status": "NOT_RUN"
+      }
+    },
+    "blocker": "Neither STRIPE_TEST_KEY nor STRIPE_SECRET_KEY is available"
+  },
+  {
+    "mode": "stripe_test_mode",
+    "run_id": "3ba68a3b181d401aabb78a41f1fc5e43",
+    "started_at": "2026-12-25T12:31:00.278939+00:00",
+    "status": "BLOCKED",
+    "production_transactions": 0,
+    "cases": {
+      "A": {
+        "status": "NOT_RUN"
+      },
+      "B": {
+        "status": "NOT_RUN"
+      },
+      "C": {
+        "status": "NOT_RUN"
+      },
+      "D": {
+        "status": "NOT_RUN"
+      },
+      "E": {
+        "status": "NOT_RUN"
+      },
+      "restart": {
+        "status": "NOT_RUN"
+      }
+    },
+    "blocker": "Neither STRIPE_TEST_KEY nor STRIPE_SECRET_KEY is available"
+  },
+  {
+    "mode": "stripe_test_mode",
+    "run_id": "c1412ceab77145639f438e3ef0ea1ba1",
+    "started_at": "2026-12-25T12:38:39.901141+00:00",
+    "status": "FAIL",
+    "production_transactions": 0,
+    "cases": {
+      "A": {
+        "status": "FAIL",
+        "reference": "c1412ceab77145639f438e3ef0ea1ba1-A",
+        "failures": [
+          "URLError"
+        ]
+      },
+      "B": {
+        "status": "FAIL",
+        "reference": "c1412ceab77145639f438e3ef0ea1ba1-B",
+        "failures": [
+          "URLError"
+        ]
+      },
+      "C": {
+        "status": "FAIL",
+        "reference": "c1412ceab77145639f438e3ef0ea1ba1-C",
+        "failures": [
+          "URLError"
+        ]
+      },
+      "D": {
+        "status": "FAIL",
+        "reference": "c1412ceab77145639f438e3ef0ea1ba1-D",
+        "failures": [
+          "URLError"
+        ]
+      },
+      "E": {
+        "status": "FAIL",
+        "reference": "c1412ceab77145639f438e3ef0ea1ba1-E",
+        "failures": [
+          "URLError"
+        ]
+      },
+      "restart": {
+        "status": "FAIL",
+        "reference": "c1412ceab77145639f438e3ef0ea1ba1-restart",
+        "failures": [
+          "URLError"
+        ]
+      }
+    }
+  },
+  {
+    "mode": "stripe_test_mode",
+    "run_id": "5fcccf82cc0d456d88606fd9072c412e",
+    "started_at": "2026-12-25T12:38:52.270638+00:00",
+    "status": "FAIL",
+    "production_transactions": 0,
+    "cases": {
+      "A": {
+        "status": "FAIL",
+        "reference": "5fcccf82cc0d456d88606fd9072c412e-A",
+        "failures": [
+          "Stripe HTTP 400"
+        ]
+      },
+      "B": {
+        "status": "FAIL",
+        "reference": "5fcccf82cc0d456d88606fd9072c412e-B",
+        "failures": [
+          "Stripe HTTP 400"
+        ]
+      },
+      "C": {
+        "status": "FAIL",
+        "reference": "5fcccf82cc0d456d88606fd9072c412e-C",
+        "failures": [
+          "Stripe HTTP 400"
+        ]
+      },
+      "D": {
+        "status": "FAIL",
+        "reference": "5fcccf82cc0d456d88606fd9072c412e-D",
+        "failures": [
+          "Stripe HTTP 400"
+        ]
+      },
+      "E": {
+        "status": "FAIL",
+        "reference": "5fcccf82cc0d456d88606fd9072c412e-E",
+        "failures": [
+          "Stripe HTTP 400"
+        ]
+      },
+      "restart": {
+        "status": "FAIL",
+        "reference": "5fcccf82cc0d456d88606fd9072c412e-restart",
+        "failures": [
+          "Stripe HTTP 400"
+        ]
+      }
+    }
+  }
+]

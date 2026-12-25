@@ -4,11 +4,7 @@ plus opt-in live Stripe Test Mode test when `STRIPE_TEST_KEY` is set.
 
 from __future__ import annotations
 
-import json
-import threading
-import urllib.parse
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any
+import time
 
 import pytest
 
@@ -18,75 +14,7 @@ from ablate.guard.integrations.stripe_adapter import (
     detect_stripe_test_key,
     run_stripe_refund_scenario,
 )
-
-
-def _start_mock_stripe_server() -> tuple[ThreadingHTTPServer, dict[str, Any]]:
-    """Local HTTP server implementing the exact Stripe `/v1/refunds` REST contract."""
-    state: dict[str, Any] = {
-        "refunds": [],
-        "idem_cache": {},
-        "seq": 0,
-    }
-    lock = threading.Lock()
-
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, format: str, *args: Any) -> None:
-            return
-
-        def _send_json(self, status: int, body: dict[str, Any]) -> None:
-            raw = json.dumps(body).encode("utf-8")
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
-
-        def do_GET(self) -> None:
-            parsed = urllib.parse.urlparse(self.path)
-            if parsed.path == "/v1/refunds":
-                qs = urllib.parse.parse_qs(parsed.query)
-                pi = qs.get("payment_intent", [None])[0]
-                with lock:
-                    matches = [
-                        r for r in state["refunds"] if pi is None or r["payment_intent"] == pi
-                    ]
-                self._send_json(200, {"object": "list", "data": matches, "has_more": False})
-                return
-            self._send_json(404, {"error": {"message": "not found"}})
-
-        def do_POST(self) -> None:
-            if self.path != "/v1/refunds":
-                self._send_json(404, {"error": {"message": "not found"}})
-                return
-            length = int(self.headers.get("Content-Length", "0"))
-            body = self.rfile.read(length).decode("utf-8")
-            form = urllib.parse.parse_qs(body)
-            pi = form["payment_intent"][0]
-            amount = int(form["amount"][0])
-            idem_key = self.headers.get("Idempotency-Key")
-            with lock:
-                if idem_key and idem_key in state["idem_cache"]:
-                    self._send_json(200, state["idem_cache"][idem_key])
-                    return
-                state["seq"] += 1
-                refund = {
-                    "id": f"re_contract_{state['seq']:04d}",
-                    "object": "refund",
-                    "payment_intent": pi,
-                    "amount": amount,
-                    "currency": "usd",
-                    "status": "succeeded",
-                    "created": 1700000000,
-                }
-                state["refunds"].append(refund)
-                if idem_key:
-                    state["idem_cache"][idem_key] = refund
-            self._send_json(200, refund)
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    return server, state
+from benchmarks.stripe_mock import start_mock_stripe_server
 
 
 def test_stripe_adapter_rejects_live_key_by_default() -> None:
@@ -97,7 +25,7 @@ def test_stripe_adapter_rejects_live_key_by_default() -> None:
 async def test_stripe_contract_unprotected_duplicates_vs_sentinel_reconciles() -> None:
     """Offline contract test: identical refund scenario with lost response."""
     # Unprotected control
-    srv_unprot, _ = _start_mock_stripe_server()
+    srv_unprot, _ = start_mock_stripe_server()
     try:
         base_unprot = f"http://127.0.0.1:{srv_unprot.server_port}"
         unprot_client = StripeClient(api_key="sk_test_contract_only", base_url=base_unprot)
@@ -117,7 +45,7 @@ async def test_stripe_contract_unprotected_duplicates_vs_sentinel_reconciles() -
     assert unprot_res["total_refunded_cents"] == 30000
 
     # Protected with Ablate Sentinel
-    srv_prot, _ = _start_mock_stripe_server()
+    srv_prot, state = start_mock_stripe_server()
     try:
         base_prot = f"http://127.0.0.1:{srv_prot.server_port}"
         prot_client = StripeClient(api_key="sk_test_contract_only", base_url=base_prot)
@@ -138,13 +66,92 @@ async def test_stripe_contract_unprotected_duplicates_vs_sentinel_reconciles() -
     assert prot_res["decision"] == "SUPPRESSED_RECONCILED"
     assert prot_res["receipt_verified"] is True
     assert prot_res["receipt"]["evidence_hash"] is not None
+    assert len(state["idem_cache"]) == 1
+    assert prot_res["upstream_idempotency_key"] in state["idem_cache"]
+    assert state["refunds"][0]["metadata"]["ablate_operation_id"] == prot_res["operation_id"]
 
 
+async def test_stripe_reconciliation_ignores_preexisting_same_amount_refund() -> None:
+    srv, state = start_mock_stripe_server()
+    try:
+        state["refunds"].append(
+            {
+                "id": "re_previous",
+                "payment_intent": "pi_contract_001",
+                "amount": 1500,
+                "currency": "usd",
+                "status": "succeeded",
+                "created": int(time.time()),
+                "metadata": {"ablate_operation_id": "different_operation"},
+            }
+        )
+        client = StripeClient(
+            api_key="sk_test_contract_only", base_url=f"http://127.0.0.1:{srv.server_port}"
+        )
+        result = await run_stripe_refund_scenario(
+            client=client, payment_intent_id="pi_contract_001", amount_cents=1500, protected=True
+        )
+        assert result["decision"] == "SUPPRESSED_RECONCILED"
+        assert result["refund_count"] == 1
+        assert result["total_refunded_cents"] == 1500
+        assert "re_contract_0001" in result["receipt"]["evidence_summary"]
+        assert "re_previous" not in result["receipt"]["evidence_summary"]
+        assert len(state["idem_cache"]) == 1
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+@pytest.mark.parametrize("status", ["pending", "failed", "canceled", "requires_action"])
+async def test_stripe_non_succeeded_refunds_are_not_reconciled_as_success(status: str) -> None:
+    srv, state = start_mock_stripe_server()
+    try:
+        state["new_refund_status"] = status
+        client = StripeClient(
+            api_key="sk_test_contract_only", base_url=f"http://127.0.0.1:{srv.server_port}"
+        )
+        result = await run_stripe_refund_scenario(
+            client=client, payment_intent_id="pi_contract_001", amount_cents=1500, protected=True
+        )
+        assert result["decision"] == "AMBIGUOUS_NEEDS_REVIEW"
+        assert result["upstream_write_calls"] == 1
+        assert result["refund_count"] == 1
+        assert result["total_refunded_cents"] == 0
+        assert result["refund_statuses"] == {"re_contract_0001": status}
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+async def test_stripe_distinct_authorized_operations_use_distinct_keys() -> None:
+    srv, state = start_mock_stripe_server()
+    try:
+        client = StripeClient(
+            api_key="sk_test_contract_only", base_url=f"http://127.0.0.1:{srv.server_port}"
+        )
+        common = dict(
+            client=client, payment_intent_id="pi_contract_001", amount_cents=1500, protected=True
+        )
+        a = await run_stripe_refund_scenario(**common, operation_id="order_a")
+        b = await run_stripe_refund_scenario(**common, operation_id="order_b")
+        assert a["refund_count"] == b["refund_count"] == 1
+        assert a["upstream_idempotency_key"] != b["upstream_idempotency_key"]
+        assert len(state["refunds"]) == 2
+        assert len(state["idem_cache"]) == 2
+        with pytest.raises(StripeSafetyError, match="already exists"):
+            await run_stripe_refund_scenario(**common, operation_id="order_a")
+        assert len(state["refunds"]) == 2
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+@pytest.mark.live
 @pytest.mark.skipif(detect_stripe_test_key() is None, reason="STRIPE_TEST_KEY not set")
 async def test_stripe_live_test_mode_smoke() -> None:
     """Opt-in live Stripe Test Mode connectivity check."""
     key = detect_stripe_test_key()
     assert key is not None
     client = StripeClient(api_key=key)
-    res = client.list_refunds("pi_nonexistent_smoke_check", limit=1)
+    res = client.list_refunds(None, limit=1)
     assert "data" in res

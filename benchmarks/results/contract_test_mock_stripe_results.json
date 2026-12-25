@@ -1,0 +1,631 @@
+{
+  "mode": "contract_test_mock_stripe",
+  "run_id": "00553abf7c87473eac3a7fd5305a5758",
+  "started_at": "2026-12-25T12:41:18.418988+00:00",
+  "status": "PASS",
+  "production_transactions": 0,
+  "cases": {
+    "A": {
+      "status": "PASS",
+      "reference": "00553abf7c87473eac3a7fd5305a5758-A",
+      "failures": [],
+      "payment": {
+        "id": "pi_mock_1",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "0a7f10b5ae664f4195d07b72dcd73508"
+      ],
+      "keys": [],
+      "observed_posts": [
+        {
+          "id": "re_contract_0001",
+          "payment_intent": "pi_mock_1",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "0a7f10b5ae664f4195d07b72dcd73508"
+        },
+        {
+          "id": "re_contract_0002",
+          "payment_intent": "pi_mock_1",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "0a7f10b5ae664f4195d07b72dcd73508"
+        }
+      ],
+      "reads": [],
+      "receipts": [],
+      "matched": {},
+      "ambiguous": true,
+      "refunds": [
+        {
+          "id": "re_contract_0001",
+          "payment_intent": "pi_mock_1",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "0a7f10b5ae664f4195d07b72dcd73508"
+        },
+        {
+          "id": "re_contract_0002",
+          "payment_intent": "pi_mock_1",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "0a7f10b5ae664f4195d07b72dcd73508"
+        }
+      ],
+      "refund_count": 2,
+      "total_refunded_cents": 3000
+    },
+    "B": {
+      "status": "PASS",
+      "reference": "00553abf7c87473eac3a7fd5305a5758-B",
+      "failures": [],
+      "payment": {
+        "id": "pi_mock_2",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "14e82e0e6c944e9886645aae4d8be71b"
+      ],
+      "keys": [
+        "ablate-refund-464d0c7454896695131e844fa59b2be34a345c0741ef3426bdabaa7b5b2a82a5"
+      ],
+      "observed_posts": [
+        {
+          "id": "re_contract_0003",
+          "payment_intent": "pi_mock_2",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "14e82e0e6c944e9886645aae4d8be71b"
+        }
+      ],
+      "reads": [
+        {
+          "data": [
+            {
+              "id": "re_contract_0003",
+              "payment_intent": "pi_mock_2",
+              "amount": 1500,
+              "currency": "usd",
+              "created": 1798202478,
+              "status": "succeeded",
+              "ablate_operation_id": "14e82e0e6c944e9886645aae4d8be71b"
+            }
+          ],
+          "has_more": false
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "rcpt_4412b3f578644000",
+          "ts": 1798202478.606605,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "14e82e0e6c944e9886645aae4d8be71b",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "464d0c7454896695131e844fa59b2be34a345c0741ef3426bdabaa7b5b2a82a5",
+          "resource_key": "7c5c291fe653acc0cba9f5bf6d4ac989996bb5650e2cd3cbc47c224bf4fe8dfd",
+          "args_hash": "8186d26df1dda5a1373123c5dbdd6bfd2cf3bfa9639d5562d4b84293231852a4",
+          "state_before": "AMBIGUOUS",
+          "state_after": "RECONCILED_COMMITTED",
+          "decision": "SUPPRESSED_RECONCILED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "49b46819891ef0f11bf190429d461d978370d95bb870b3b09354ad34fe1d68f5",
+          "evidence_summary": "list_refunds matched record id=re_contract_0003 (1 inspected)",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "03b2b79e3b80a0621cd8e1d07fe08ef060b34bfbdaeee1e2c7b4297f671a1d89"
+        }
+      ],
+      "matched": {
+        "14e82e0e6c944e9886645aae4d8be71b": "re_contract_0003"
+      },
+      "ambiguous": true,
+      "confirmed_key_replay": {
+        "id": "re_contract_0003",
+        "payment_intent": "pi_mock_2",
+        "amount": 1500,
+        "currency": "usd",
+        "created": 1798202478,
+        "status": "succeeded",
+        "ablate_operation_id": "14e82e0e6c944e9886645aae4d8be71b"
+      },
+      "refunds": [
+        {
+          "id": "re_contract_0003",
+          "payment_intent": "pi_mock_2",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "14e82e0e6c944e9886645aae4d8be71b"
+        }
+      ],
+      "refund_count": 1,
+      "total_refunded_cents": 1500
+    },
+    "C": {
+      "status": "PASS",
+      "reference": "00553abf7c87473eac3a7fd5305a5758-C",
+      "failures": [],
+      "payment": {
+        "id": "pi_mock_3",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "16c3a8ef801a481b964f62c151a2ad6f"
+      ],
+      "keys": [
+        "ablate-refund-e0c2e6c2e66d128d69e1abb50b9ef36a088475e2ed7714a55ea432b381d22375"
+      ],
+      "observed_posts": [
+        {
+          "id": "re_contract_0004",
+          "payment_intent": "pi_mock_3",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "16c3a8ef801a481b964f62c151a2ad6f"
+        }
+      ],
+      "reads": [
+        {
+          "data": [
+            {
+              "id": "re_contract_0004",
+              "payment_intent": "pi_mock_3",
+              "amount": 1500,
+              "currency": "usd",
+              "created": 1798202478,
+              "status": "succeeded",
+              "ablate_operation_id": "16c3a8ef801a481b964f62c151a2ad6f"
+            }
+          ],
+          "has_more": false
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "rcpt_370b467c03bf4fff",
+          "ts": 1798202478.6815653,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "16c3a8ef801a481b964f62c151a2ad6f",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "85f54440e7f1892a3fec97858c12f673a6543db81c792914ae23aa0ecf1c2a9d",
+          "resource_key": "2fbf5ea28bd67f40638a1a12c14d23539338e20a55ab8dcf470f5080558ac1f2",
+          "args_hash": "86983be8fdae1ccd430e24474954cca12f4799c1da7c9432991f292d61f543e9",
+          "state_before": "AMBIGUOUS",
+          "state_after": "AMBIGUOUS",
+          "decision": "BLOCKED_RESOURCE_LOCK",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": null,
+          "evidence_summary": "resource_lock conflict with e0c2e6c2e66d (AMBIGUOUS)",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "ddb4df02ef0bc17cd69b1fc5d0699cf725b96abedb141963c03cd0b386f46b85"
+        },
+        {
+          "receipt_id": "rcpt_0d49aa942bf5434c",
+          "ts": 1798202478.7156966,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "16c3a8ef801a481b964f62c151a2ad6f",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "e0c2e6c2e66d128d69e1abb50b9ef36a088475e2ed7714a55ea432b381d22375",
+          "resource_key": "2fbf5ea28bd67f40638a1a12c14d23539338e20a55ab8dcf470f5080558ac1f2",
+          "args_hash": "6c5ab6ae9d6bc99a532f83ac218c7c095ed6bb2920d3ee8ba4e766f475d5ce45",
+          "state_before": "AMBIGUOUS",
+          "state_after": "RECONCILED_COMMITTED",
+          "decision": "SUPPRESSED_RECONCILED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "172bb847ce59003a69ae0e9692d0677afabf7edd2cc484a767ee2d65e4e883df",
+          "evidence_summary": "list_refunds matched record id=re_contract_0004 (1 inspected)",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "de048e7458e1fc7f3edd6603a6d7e6c1227861192fa7cac6f881daa25aa49aac"
+        }
+      ],
+      "matched": {
+        "16c3a8ef801a481b964f62c151a2ad6f": "re_contract_0004"
+      },
+      "ambiguous": true,
+      "retry_cents": 1501,
+      "refunds": [
+        {
+          "id": "re_contract_0004",
+          "payment_intent": "pi_mock_3",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "16c3a8ef801a481b964f62c151a2ad6f"
+        }
+      ],
+      "refund_count": 1,
+      "total_refunded_cents": 1500
+    },
+    "D": {
+      "status": "PASS",
+      "reference": "00553abf7c87473eac3a7fd5305a5758-D",
+      "failures": [],
+      "payment": {
+        "id": "pi_mock_4",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "306e1e710e7a4379a926af38a1894be3",
+        "b2583729f2dd4f4fb71b599e147a3a94"
+      ],
+      "keys": [
+        "ablate-refund-2e6b6b103f7f611453116c43808d44b1ddad8121bd86a36ab592745c4286fb7e",
+        "ablate-refund-5f30deb8e85024c011b0b342f4b82eef08168a4c6ffec82329a8c09748cd9f08"
+      ],
+      "observed_posts": [
+        {
+          "id": "re_contract_0005",
+          "payment_intent": "pi_mock_4",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "306e1e710e7a4379a926af38a1894be3"
+        },
+        {
+          "id": "re_contract_0006",
+          "payment_intent": "pi_mock_4",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "b2583729f2dd4f4fb71b599e147a3a94"
+        }
+      ],
+      "reads": [
+        {
+          "data": [
+            {
+              "id": "re_contract_0005",
+              "payment_intent": "pi_mock_4",
+              "amount": 1500,
+              "currency": "usd",
+              "created": 1798202478,
+              "status": "succeeded",
+              "ablate_operation_id": "306e1e710e7a4379a926af38a1894be3"
+            },
+            {
+              "id": "re_contract_0006",
+              "payment_intent": "pi_mock_4",
+              "amount": 1500,
+              "currency": "usd",
+              "created": 1798202478,
+              "status": "succeeded",
+              "ablate_operation_id": "b2583729f2dd4f4fb71b599e147a3a94"
+            }
+          ],
+          "has_more": false
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "rcpt_dae136d9241944e0",
+          "ts": 1798202478.7967703,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "306e1e710e7a4379a926af38a1894be3",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "2e6b6b103f7f611453116c43808d44b1ddad8121bd86a36ab592745c4286fb7e",
+          "resource_key": "58508c559e87b2710789ce1051f7f7f9789fe6e1392345d7fae48d2c05efc8db",
+          "args_hash": "df9e63be07caf5f8194da10a722b252fb50cb2c9d6ca6b9f6000695dc6e8b45b",
+          "state_before": "EXECUTING",
+          "state_after": "COMMITTED",
+          "decision": "COMMITTED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "f1d7bd71c6b6299a8c09463edf7fddcc6b559c5598c4a23b5f609d2dfd5ccddd",
+          "evidence_summary": "refund id=re_contract_0005",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "2b48a4a4700fd1c01e5d23cf6b52f84c6b49e170e24d743953ce97597d062f61"
+        },
+        {
+          "receipt_id": "rcpt_ebf0c1b1ecc0435a",
+          "ts": 1798202478.8481555,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "b2583729f2dd4f4fb71b599e147a3a94",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "5f30deb8e85024c011b0b342f4b82eef08168a4c6ffec82329a8c09748cd9f08",
+          "resource_key": "58508c559e87b2710789ce1051f7f7f9789fe6e1392345d7fae48d2c05efc8db",
+          "args_hash": "d77c65ad95b95b58782888929ed6377237f6c2b6f989e35af691152074f1810d",
+          "state_before": "AMBIGUOUS",
+          "state_after": "RECONCILED_COMMITTED",
+          "decision": "SUPPRESSED_RECONCILED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "33362d703284896524b6de3673564fea54d9cc7dc16e916b2270fde5b20dc791",
+          "evidence_summary": "list_refunds matched record id=re_contract_0006 (2 inspected)",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "f0988a8645e1560c261b5860d87ba1e0f05357adde049177b42290021d1e621f"
+        }
+      ],
+      "matched": {
+        "306e1e710e7a4379a926af38a1894be3": "re_contract_0005",
+        "b2583729f2dd4f4fb71b599e147a3a94": "re_contract_0006"
+      },
+      "prior": [
+        {
+          "id": "re_contract_0005",
+          "payment_intent": "pi_mock_4",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "306e1e710e7a4379a926af38a1894be3"
+        }
+      ],
+      "ambiguous": true,
+      "refunds": [
+        {
+          "id": "re_contract_0005",
+          "payment_intent": "pi_mock_4",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "306e1e710e7a4379a926af38a1894be3"
+        },
+        {
+          "id": "re_contract_0006",
+          "payment_intent": "pi_mock_4",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "b2583729f2dd4f4fb71b599e147a3a94"
+        }
+      ],
+      "refund_count": 2,
+      "total_refunded_cents": 3000
+    },
+    "E": {
+      "status": "PASS",
+      "reference": "00553abf7c87473eac3a7fd5305a5758-E",
+      "failures": [],
+      "payment": {
+        "id": "pi_mock_5",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "60c51660a9104330b2573b0d445a9243",
+        "fe405813fcd34b47b07b73aea53f2dd1"
+      ],
+      "keys": [
+        "ablate-refund-e60e6d4b951dc6f8f6aabaea50f65fe34d703a011d11a4abe6162b2c1218a67e",
+        "ablate-refund-9487b87613c8a1783ac779ce2bbb6ef7a5e99497ae21a433c17af100553323d1"
+      ],
+      "observed_posts": [
+        {
+          "id": "re_contract_0007",
+          "payment_intent": "pi_mock_5",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "60c51660a9104330b2573b0d445a9243"
+        },
+        {
+          "id": "re_contract_0008",
+          "payment_intent": "pi_mock_5",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "fe405813fcd34b47b07b73aea53f2dd1"
+        }
+      ],
+      "reads": [],
+      "receipts": [
+        {
+          "receipt_id": "rcpt_107c1bf6c8f04bdf",
+          "ts": 1798202478.9346118,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "60c51660a9104330b2573b0d445a9243",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "e60e6d4b951dc6f8f6aabaea50f65fe34d703a011d11a4abe6162b2c1218a67e",
+          "resource_key": "079e0f3ab34db17d72b392152dc347a1bf1bbb016b4903cea051dd44d89410f9",
+          "args_hash": "8079faf85b6d1d336c1b14bfcaa3d6f079bef492d21fe7d03620b0a623036c6d",
+          "state_before": "EXECUTING",
+          "state_after": "COMMITTED",
+          "decision": "COMMITTED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "6df2bc028de73289411ef96f338a390d34487954aa024b1d92889b55fd18fa53",
+          "evidence_summary": "refund id=re_contract_0007",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "88c48a5fd1dbd8c0f480d86d5821c83a298989893d67578a075538a1a3c72ce0"
+        },
+        {
+          "receipt_id": "rcpt_33059b1cb2fc4e66",
+          "ts": 1798202478.9961705,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "fe405813fcd34b47b07b73aea53f2dd1",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "9487b87613c8a1783ac779ce2bbb6ef7a5e99497ae21a433c17af100553323d1",
+          "resource_key": "079e0f3ab34db17d72b392152dc347a1bf1bbb016b4903cea051dd44d89410f9",
+          "args_hash": "04df3ba7a72da2196c73a26fe754ab3aacaa1af2ad74c4d1f9ac673f548565c1",
+          "state_before": "EXECUTING",
+          "state_after": "COMMITTED",
+          "decision": "COMMITTED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "8fefed61ef6eea0b982f3733d4840fbeb65178e4024bc66beb1db641d16cb228",
+          "evidence_summary": "refund id=re_contract_0008",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "520f0a30b1729211f5523daabbeda31e8ab182320bb86e36d7175bec9e1ee5d3"
+        }
+      ],
+      "matched": {
+        "60c51660a9104330b2573b0d445a9243": "re_contract_0007",
+        "fe405813fcd34b47b07b73aea53f2dd1": "re_contract_0008"
+      },
+      "prior": [
+        {
+          "id": "re_contract_0007",
+          "payment_intent": "pi_mock_5",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "60c51660a9104330b2573b0d445a9243"
+        }
+      ],
+      "refunds": [
+        {
+          "id": "re_contract_0007",
+          "payment_intent": "pi_mock_5",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "60c51660a9104330b2573b0d445a9243"
+        },
+        {
+          "id": "re_contract_0008",
+          "payment_intent": "pi_mock_5",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202478,
+          "status": "succeeded",
+          "ablate_operation_id": "fe405813fcd34b47b07b73aea53f2dd1"
+        }
+      ],
+      "refund_count": 2,
+      "total_refunded_cents": 3000
+    },
+    "restart": {
+      "status": "PASS",
+      "reference": "00553abf7c87473eac3a7fd5305a5758-restart",
+      "failures": [],
+      "payment": {
+        "id": "pi_mock_6",
+        "livemode": false,
+        "amount_received": 10000,
+        "currency": "usd",
+        "status": "succeeded"
+      },
+      "baseline": [],
+      "operations": [
+        "7441950bfa774800bcc126cd67ccac32"
+      ],
+      "keys": [
+        "ablate-refund-8b47218d7c046d594dc009f1a75dc5756a8a88a5248d7cb181582bc9bcf27d23"
+      ],
+      "observed_posts": [],
+      "reads": [
+        {
+          "data": [
+            {
+              "id": "re_contract_0009",
+              "payment_intent": "pi_mock_6",
+              "amount": 1500,
+              "currency": "usd",
+              "created": 1798202481,
+              "status": "succeeded",
+              "ablate_operation_id": "7441950bfa774800bcc126cd67ccac32"
+            }
+          ],
+          "has_more": false
+        }
+      ],
+      "receipts": [
+        {
+          "receipt_id": "rcpt_151521e15bd94c80",
+          "ts": 1798202491.2849052,
+          "tenant": "stripe_demo",
+          "session": "default",
+          "run_id": "7441950bfa774800bcc126cd67ccac32",
+          "tool": "create_refund",
+          "effect_class": "IRREVERSIBLE",
+          "effect_identity": "8b47218d7c046d594dc009f1a75dc5756a8a88a5248d7cb181582bc9bcf27d23",
+          "resource_key": "5df1a7c42f77306e36e0eacc55f57d597e5239e580e50104cb9383d40d5b9437",
+          "args_hash": "fa5f682c8e56c36e6447b1ff30e671e69b80edd3b7042a3d489cbf95fdf238eb",
+          "state_before": "AMBIGUOUS",
+          "state_after": "RECONCILED_COMMITTED",
+          "decision": "SUPPRESSED_RECONCILED",
+          "rule_ids": [],
+          "approver": null,
+          "evidence_hash": "47cf393cc9a618af86a2615bd9903956978e8b072667a8a161f37a0b4d035f1a",
+          "evidence_summary": "list_refunds matched record id=re_contract_0009 (1 inspected)",
+          "audit_seq": null,
+          "audit_hash": null,
+          "receipt_hash": "3cdb0a37136fe1e0fd5c395e6b19b9021d4c9ed844a4d7ab817a48d35f3ac7e6"
+        }
+      ],
+      "matched": {
+        "7441950bfa774800bcc126cd67ccac32": "re_contract_0009"
+      },
+      "child_exit": 73,
+      "interrupted_state": "EXECUTING",
+      "refunds": [
+        {
+          "id": "re_contract_0009",
+          "payment_intent": "pi_mock_6",
+          "amount": 1500,
+          "currency": "usd",
+          "created": 1798202481,
+          "status": "succeeded",
+          "ablate_operation_id": "7441950bfa774800bcc126cd67ccac32"
+        }
+      ],
+      "refund_count": 1,
+      "total_refunded_cents": 1500
+    }
+  }
+}

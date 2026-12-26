@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import re
 import secrets
 import sqlite3
@@ -26,8 +27,9 @@ from ablate.guard.config import EffectClass
 from ablate.guard.fence import Fence
 from ablate.guard.identity import CallContext
 from ablate.guard.policy.rules import EvaluationContext
-from ablate.guard.receipts import ExecutionReceipt, build_receipt
-from ablate.sentinel_server import SentinelRuntime
+from ablate.guard.receipts import build_receipt, compute_evidence_hash
+from ablate.judge_evidence import recorded_evidence
+from ablate.sentinel_server import BENCH_RESULTS_PATH, SentinelRuntime
 
 STATIC = Path(__file__).with_name("desk")
 PRODUCTS = [
@@ -350,6 +352,12 @@ class Desk:
             "This request has changed. Refresh the inbox before trying again.",
         )
         state = case["status"]
+        if action != "note":
+            audit = self.protection(owner, case, {}, annotate=False)
+            check(
+                audit["verified"] and all(audit["checks"].values()),
+                "Payment verification failed. Refresh and review the records.",
+            )
         if action == "submit" and state in ("new", "denied"):
             cents = data.get("amount")
             check(
@@ -385,13 +393,63 @@ class Desk:
         self.save(owner, case)
         return case
 
+    def protection(self, owner, case, locks, *, annotate=True):
+        """Read persisted proof independently of the case snapshot. Never trigger a write."""
+        receipts = [event for event in case["events"] if "receipt" in event]
+        verified = True
+        for entry in receipts:
+            snapshot = entry["receipt"]
+            saved = self.runtime.receipts.get(snapshot.get("receipt_id", ""))
+            matches = bool(
+                saved
+                and saved.tenant == owner
+                and saved.session == case["ref"]
+                and saved.run_id == case["operation"]
+                and saved.verify()
+                and saved.to_dict() == snapshot
+            )
+            verified = verified and matches
+            if annotate:
+                entry["verified"] = matches
+        key = receipts[-1]["receipt"].get("resource_key") if receipts else None
+        audit = {"lock": locks.get(key), "checks": {}, "verified": verified}
+        # Reveal a settlement only after the guarded path has returned a refund.
+        if case.get("refund") or case["status"] == "refunded":
+            row = self.ledger(case["payment"]) or {}
+            expected = {
+                "payment_intent": case["payment"],
+                "operation": case["operation"],
+                "amount": money(case["amount"]),
+                "currency": "usd",
+                "status": "succeeded",
+                "id": case.get("refund") or "",
+            }
+            checks = {k: row.get(k) == v for k, v in expected.items()}
+            if not any(e["receipt"].get("decision") in SUCCESS for e in receipts):
+                checks["receipt"] = False
+            for entry in receipts:
+                receipt = entry["receipt"]
+                if receipt.get("decision") == "SUPPRESSED_RECONCILED":
+                    checks["readback"] = verified and receipt.get(
+                        "evidence_hash"
+                    ) == compute_evidence_hash({"data": [row]})
+            audit["checks"] = checks
+        return audit
+
     def view(self, owner):
         cases = self.cases(owner)
+        locks = {
+            entry["resource_key"]: entry["state"]
+            for entry in self.runtime.store.list_resource_locks()
+            if entry["scope_key"] == f"tenant:{owner}"
+        }
         for case in cases:
-            for item in case["events"]:
-                if "receipt" in item:
-                    item["verified"] = ExecutionReceipt(**item["receipt"]).verify()
-        return {"cases": cases, "products": PRODUCTS}
+            case["protection"] = self.protection(owner, case, locks)
+        return {
+            "cases": cases,
+            "products": PRODUCTS,
+            "integrity": "HMAC-SHA256" if os.environ.get("ABLATE_RECEIPT_SECRET") else "SHA-256",
+        }
 
 
 def create_app(path):
@@ -412,6 +470,13 @@ def create_app(path):
                 "frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
             },
         )
+
+    def archive(request):
+        try:
+            data = recorded_evidence(BENCH_RESULTS_PATH.parent)
+        except (OSError, KeyError, TypeError, ValueError):
+            return JSONResponse({"error": "Test evidence unavailable or inconsistent."}, 503)
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
     async def api(request):
         desk = request.app.state.desk
@@ -459,6 +524,7 @@ def create_app(path):
     return Starlette(
         routes=[
             Route("/", home),
+            Route("/recordings", archive),
             Route("/desk", api, methods=["GET", "POST"]),
             Mount("/ui", app=StaticFiles(directory=STATIC)),
         ],

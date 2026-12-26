@@ -1,6 +1,7 @@
 """End-to-end local inbox contracts, with real Fence decisions and simulated settlement."""
 
 import asyncio
+import json
 
 import httpx
 import pytest
@@ -121,3 +122,56 @@ async def test_http_inbox_isolation_and_concurrent_requests(tmp_path):
             other = (await client.get("/desk")).json()["cases"]
             assert other[1]["status"] == "new"
             assert other[1]["payment"] != cases[1]["payment"]
+
+
+@pytest.mark.asyncio
+async def test_workspace_lock_and_verified_recovery(desk):
+    case = await desk.act("one", action(new(desk), "submit", amount=1500, lose=True))
+    case = await desk.act("one", action(case, "drift"))
+    locked = desk.view("one")["cases"][0]["protection"]
+    assert locked["lock"] == "AMBIGUOUS"
+    assert locked["verified"] and not locked["checks"]
+    assert desk.view("two")["cases"] == []
+    await desk.act("one", action(case, "check"))
+    proof = desk.view("one")["cases"][0]["protection"]
+    assert proof["lock"] is None
+    assert len(proof["checks"]) == 7
+    assert proof["checks"]["readback"] and all(proof["checks"].values())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["payment", "receipt"])
+async def test_mismatch_blocks_closing(desk, source):
+    case = await desk.act("one", action(new(desk), "submit", amount=1500, lose=True))
+    case = await desk.act("one", action(case, "check"))
+    if source == "payment":
+        row = desk.ledger(case["payment"])
+        row["currency"] = "eur"
+        desk.db.execute(
+            "UPDATE desk_ledger SET body=? WHERE payment=?", (json.dumps(row), case["payment"])
+        )
+        proof = desk.view("one")["cases"][0]["protection"]
+        assert not proof["checks"]["currency"] and not proof["checks"]["readback"]
+    else:
+        case["events"][-1]["receipt"]["receipt_id"] = "missing"
+        desk.save("one", case)
+        assert not desk.view("one")["cases"][0]["events"][-1]["verified"]
+    with pytest.raises(Invalid, match="verification failed"):
+        await desk.act("one", action(case, "close", reply="Refund confirmed"))
+    assert desk.cases("one")[0]["status"] == "refunded"
+
+
+@pytest.mark.asyncio
+async def test_recordings_are_separate_from_workspace(tmp_path, monkeypatch):
+    app = create_app(tmp_path / "desk.db")
+    transport = httpx.ASGITransport(app=app)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
+            recorded = (await client.get("/recordings")).json()
+            assert len(recorded["cases"]) == 6 and len(recorded["agent"]) == 2
+            assert recorded["cases"]["A"]["total"] == 3000
+            assert recorded["cases"]["B"]["total"] == 1500
+            assert not client.cookies
+            monkeypatch.setattr("ablate.refund_desk.BENCH_RESULTS_PATH", tmp_path / "missing")
+            assert (await client.get("/recordings")).status_code == 503
+            assert (await client.get("/desk")).status_code == 200

@@ -1,6 +1,8 @@
 "use strict";
 const $ = s => document.querySelector(s);
 const paths = {
+  bot:"M4 7h16v13H4zM12 7V3H9M8 12v2m8-2v2m-6 3h4M2 12v3m20-3v3",
+  lock:"M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3m-5 4v3",
   inbox:"M3 14 6 5h12l3 9v5H3zm0 0h5l2 3h4l2-3h5",
   approve:"M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6",
   activity:"M4 10a8.6 8.6 0 1 1 1 7M4 5v5h5m3-3v6l4 2",
@@ -20,6 +22,7 @@ const paths = {
   help:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9.5 9a2.5 2.5 0 1 1 3.4 2.4q-.9.4-.9 1.6m0 3h.01",
   alert:"M12 3 2 20h20ZM12 9v4m0 3h.01",
 };
+paths.protection=paths.shield;
 const ic = key => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
 const esc = v => String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const money = n => "$"+(n/100).toFixed(2);
@@ -37,8 +40,8 @@ let cases=[], products=[], folder="inbox", filter="open", selected="", busy=fals
 const drafts = new Map();
 const item = () => cases.find(c=>c.ref===selected);
 const latest = c => c.events.findLast(e=>e.receipt);
-const names = {inbox:"Inbox",approve:"Approvals",activity:"Activity"};
-const headings = {inbox:"Refund inbox",approve:"Approvals",activity:"Activity"};
+const names = {inbox:"Inbox",approve:"Approvals",activity:"Activity",protection:"Protection"};
+const headings = {inbox:"Refund inbox",approve:"Approvals",activity:"Activity",protection:"Protection"};
 $("#help").innerHTML=ic("help");
 $("#new").innerHTML=ic("plus")+"New";
 $("#search-icon").innerHTML=ic("search");
@@ -79,6 +82,9 @@ function amountField(n,id="amount"){
 function panel(c){
   let title,copy,controls="",theme="green",icon="shield",tag="Sentinel protection";
   const paid=money(c.amount);
+  if(badProof(c))return `<section class="protection">${routePanel(c)}<h3>Review a mismatch</h3>
+    <p>The stored receipt or payment failed verification. Check the records before continuing.</p>
+    <div class="actions">${primary("trace","Review checks")}</div></section>`;
   if(c.status==="new"||c.status==="denied"){
     const needs=c.amount>7500;
     title=c.status==="new"?"Prepare refund":"Adjust refund amount";
@@ -100,15 +106,18 @@ function panel(c){
     controls=`<div class="actions">${primary("approve","Approve "+paid)}${btn("reject","Decline")}</div>`;
   }else{
     const closed=c.status==="closed";
-    const recovered=c.events.some(e=>e.receipt?.decision==="SUPPRESSED_RECONCILED");
+    const recovered=hasRecovery(c);
+    const repeated=latest(c)?.receipt.decision==="SUPPRESSED_DUPLICATE";
     icon=closed?"check":c.refund?"shield":"alert";
-    title=closed?"Request closed":c.refund?(recovered?"Original refund found":paid+" refunded"):"Refund declined";
-    copy=c.refund?`${paid} confirmed on the original payment. ${recovered?"Sentinel stopped the retry. Only one refund was issued.":"One refund issued for this order."}`:"No refund was issued for this request.";
-    controls=`<div class="actions">${latest(c)?btn("inspect","View receipt","secondary","receipt"):""}${closed?btn("next","Next open request","text","arrow"):latest(c)?btn("download","Download","text","download"):""}</div>`;
+    title=closed?"Request closed":repeated?"Duplicate prevented":c.refund?(recovered?"Original refund found":paid+" refunded"):"Refund declined";
+    copy=repeated?`Sentinel returned the original ${paid} refund, ${esc(c.refund)}. The retry made no new payment.`:
+      c.refund?`${paid} confirmed on the original payment. ${recovered?"Sentinel stopped the retry. Only one refund was issued.":"One refund issued for this order."}`:"No refund was issued for this request.";
+    controls=`<div class="actions">${latest(c)?btn("inspect","View receipt","secondary","receipt"):""}${closed?btn("next","Next open request","text","arrow"):c.refund&&!repeated?btn("repeat","Test exact retry","text","refresh"):latest(c)?btn("download","Download","text","download"):""}</div>`;
   }
-  return `<section class="protection ${theme}"><div class="tag">${ic(icon)}${tag}</div><h3>${title}</h3><p>${copy}</p>${controls}</section>`;
+  return `<section class="protection ${theme}">${routePanel(c)}<div class="tag">${ic(icon)}${tag}</div><h3>${title}</h3><p>${copy}</p>${proofSummary(c)}${controls}</section>`;
 }
 function response(c){
+  if(badProof(c)&&c.status!=="closed")return "";
   if(!["refunded","rejected","closed"].includes(c.status))return "";
   const closed=c.status==="closed";
   const draft=drafts.get(c.ref)??`Hi ${c.name.split(" ")[0]}, ${c.refund?`I’ve confirmed your ${money(c.amount)} refund for order #${c.ref}. It was issued once to your original payment method. Your reference is ${c.refund}.`:`We couldn’t approve the refund for order #${c.ref}. No refund has been issued. Please contact us if you have additional return details.`}`;
@@ -138,6 +147,8 @@ function details(c){
     ${timeline(c)}</div>`;
 }
 function renderCase(){
+  $("#workspace").classList.toggle("monitor-mode",folder==="protection");
+  if(folder==="protection"){protectionView();return}
   const c=item();
   if(!c){
     main.innerHTML=`<div class="blank large">${ic("inbox")}<h2>${folder==="approve"?"All caught up":"Choose a request"}</h2>${btn("clear","Back to inbox","secondary","back")}</div>`;
@@ -155,7 +166,7 @@ function renderCase(){
      </section>
      <div class="mobile-order">${image(c.product)}<span>${esc(products[c.product][0])}</span><b>${money(c.paid)}</b></div>
      ${panel(c)}${response(c)}
-     ${c.status==="uncertain"?`<details class="advanced"><summary>Test a changed retry</summary><p>Make the simulated agent try ${money(c.amount+1)} while the payment is unconfirmed. Sentinel checks the existing payment lock.</p>${btn("drift","Try "+money(c.amount+1),"secondary","refresh")}</details>`:""}
+     ${c.status==="uncertain"&&!badProof(c)?`<details class="advanced"><summary>Test a changed retry</summary><p>Make the simulated agent try ${money(c.amount+1)} while the payment is unconfirmed. Sentinel checks the existing payment lock.</p>${btn("drift","Try "+money(c.amount+1),"secondary","refresh")}</details>`:""}
     </div>
     ${details(c)}
    </div>`;
@@ -170,6 +181,7 @@ function openCase(ref) {
   main.focus({preventScroll:true});window.scrollTo(0,0);
 }
 function navigate(){
+  if(modal.open)modal.close();
   const hash=location.hash.slice(1);
   folder=Object.hasOwn(names,hash)?hash:"inbox";
   filter="open";$("#query").value="";
@@ -205,14 +217,7 @@ function create(){
   <button class="primary">Create request ${ic("next")}</button></form>`);
   $("#create").elements.name.focus();
 }
-function inspect(e){
-  if(!e)return;
-  const r=e.receipt;
-  popup("Execution receipt",`<div class="tag ${e.verified?"":"bad"}">${ic(e.verified?"shield":"alert")}${e.verified?"Integrity check passed":"Integrity check failed"}</div>
-    <h3>${esc(e.label)} · ${money(e.amount)}</h3><p>${date(e.at)} · Order #${esc(item().ref)}</p>
-    <dl>${[["Decision",r.decision],["Receipt ID",r.receipt_id],["Operation",r.run_id],["Reviewer",r.approver],["Evidence",r.evidence_summary],["Checksum",r.receipt_hash]].filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd><code>${esc(v)}</code></dd></div>`).join("")}</dl>
-    <button class="primary" data-save="${item().events.indexOf(e)}">${ic("download")} Download receipt</button>`);
-}
+function inspect(e){if(e)receiptDetail(item(),e)}
 function download(e){
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([JSON.stringify(e.receipt,null,2)],{type:"application/json"}));
@@ -230,7 +235,7 @@ function confirmAction(action,n,lose=false){
     ${lose?" The confirmation will time out.":""} No real money moves.</p>
     <div class="actions">${primary("confirm",title)}${btn("dismiss","Cancel")}</div>`);
 }
-async function request(data=null){
+async function request(data=null,recheck=false){
   if(busy)return;
   busy=true;
   document.body.setAttribute("aria-busy","true");
@@ -238,7 +243,12 @@ async function request(data=null){
     const res=await fetch("/desk",data?{method:"POST",headers:{"Content-Type":"application/json","X-Desk":"1"},body:JSON.stringify(data)}:{cache:"no-store"});
     const payload=await res.json();
     if(!res.ok)throw Error(payload.error||"Unable to load the workspace.");
-    cases=payload.cases;products=payload.products;
+    cases=payload.cases;products=payload.products;integrity=payload.integrity;
+    if(recheck){
+      render();
+      if(modal.open&&item())trace(item(),true);
+      return;
+    }
     if(modal.open)modal.close();
     if(!data&&!selected){navigate();return}
     if(data){
@@ -282,7 +292,7 @@ $("#nav").addEventListener("click",e=>{
 $(".brand").addEventListener("click",()=>{if(location.hash==="#inbox")navigate()});
 window.addEventListener("hashchange",navigate);
 document.addEventListener("keydown",e=>{
-  if(e.key==="/"&&!modal.open&&!e.target.matches("input,textarea,select")){
+  if(folder!=="protection"&&e.key==="/"&&!modal.open&&!e.target.matches("input,textarea,select")){
     e.preventDefault();$("#workspace").classList.remove("reading");$("#query").focus();
   }
 });
@@ -305,6 +315,14 @@ document.addEventListener("click",async e=>{
   const b=e.target.closest("button");
   if(!b||busy)return;
   const d=b.dataset,c=item(),a=d.act;
+  if(d.jump)return focusOrder(d.jump);
+  if(d.screen){protectionTab=d.screen;protectionView();return}
+  if(d.order){selected=d.order;inspect(item().events[Number(d.index)]);return}
+  if(d.test)return showExperiment(d.test);
+  if(a==="agent")return showAgent();
+  if(a==="trace")return trace(c);
+  if(a==="reverify")return request(null,true);
+  if(a==="retry-tests")return showRecordings();
   if(d.ref)return openCase(d.ref);
   if(d.filter){filter=d.filter;selected=visible()[0]?.ref||"";render();return}
   if(d.event)return inspect(c.events[Number(d.event)]);
@@ -312,7 +330,7 @@ document.addEventListener("click",async e=>{
   if(a==="dismiss")return modal.close();
   if(a==="list")return $("#workspace").classList.remove("reading");
   if(a==="new"&&products.length)return create();
-  if(a==="reload")return request();
+  if(a==="reload"){recording=null;return request()}
   if(a==="clear"||a==="next"){
     history.replaceState(null,"","#inbox");navigate();
     if(a==="next"&&selected)openCase(selected);
@@ -321,6 +339,8 @@ document.addEventListener("click",async e=>{
   }
   if(a==="inspect")return inspect(latest(c));
   if(a==="download")return download(latest(c));
+  if(a==="repeat")return popup("Test an exact retry",`<p>Replay the same ${money(c.amount)} request for order #${esc(c.ref)}. Sentinel will check the saved operation. This sandbox check cannot issue another refund.</p>
+    <div class="actions">${primary("check","Replay request")}${btn("dismiss","Cancel")}</div>`);
   if(a==="approve"||a==="reject")return confirmAction(a,c.amount,c.lose);
   if(a==="confirm")return request(pending);
   if(a==="check"||a==="drift")return send(a);

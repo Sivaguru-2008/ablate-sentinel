@@ -18,7 +18,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m ablate.sentinel_server --port 8080
 ```
 
-On macOS or Linux, use `python3.12` and `.venv/bin/python`. Open [the Command Center](http://127.0.0.1:8080). Inspect both refunds, open the protected receipt, then click **Run local simulation**. Only that last step creates fresh records, inside an isolated billing simulator.
+On macOS or Linux, use `python3.12` and `.venv/bin/python`. Open [the Command Center](http://127.0.0.1:8080). Click **Replay** to follow the lost confirmation. Compare the $30 and $15 totals, then open **View refunds** and **View receipt** to inspect the recorded evidence. Choose **Run local simulation** to create fresh records in an isolated billing simulator.
 
 ![Side-by-side refund review showing the same authorization and two different totals](docs/media/refund-review.png)
 

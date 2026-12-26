@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf9f2">
+<title>Ablate Sentinel — Refund protection for AI agents</title>
+<meta name="description" content="See how Ablate Sentinel checks payment records before an AI agent retries a refund. Explore six Stripe test cases and the receipts behind them.">
+<meta property="og:title" content="Ablate Sentinel — Refund protection for AI agents">
+<meta property="og:description" content="One missing confirmation can turn a $15 refund into $30. Replay the retry and inspect the Stripe test records.">
+<link rel="icon" href="{{mark.svg}}">
+<link rel="stylesheet" href="{{site.css}}">
+<script defer src="{{site.js}}"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icons" aria-hidden="true">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+ <symbol id="east" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+ <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M7 5v14l12-7Z" fill="currentColor"/></symbol>
+</svg>
+<header>
+ <div class="frame bar">
+  <a class="brand" href="#top"><img src="{{mark.svg}}" alt="" width="42" height="37">Ablate <span>Sentinel</span></a>
+  <nav aria-label="Main" id="links"><a href="#demo">How it works</a><a href="#cases">Stripe cases</a><a href="#benchmarks">Benchmarks</a><a href="#faq">FAQ</a></nav>
+  <a href="#guide" class="btn dark docs" aria-label="Developer guide"><span>Developer&nbsp;</span>Guide <svg><use href="#east"/></svg></a>
+  <button class="menu" type="button" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
+ </div>
+</header>
+<main id="main">
+ <section class="hero" aria-labelledby="headline">
+  <div class="frame hero-grid">
+   <div class="pitch">
+    <div class="eyebrow"><i></i> Payment safety for AI agents</div>
+    <h1 id="headline">Stop duplicate<br><em>refunds.</em></h1>
+    <p>When a confirmation goes missing, Sentinel checks the payment record before your AI agent can issue the same refund twice.</p>
+    <div class="actions">
+     <a href="#demo" class="btn primary">Try the demo <svg><use href="#arrow"/></svg></a>
+     <a href="{{film.mp4}}" class="watch" id="watch"><span><svg><use href="#play"/></svg></span> Watch video <small>2:55</small></a>
+    </div>
+   </div>
+   <div class="print" aria-hidden="true">
+    <div class="sun"></div>
+    <img src="{{falcon.webp}}" width="1536" height="1024" alt="" fetchpriority="high">
+   </div>
+  </div>
+  <div class="waves" aria-hidden="true"></div>
+ </section>
+ <div class="proof">
+  <div class="frame facts">
+   <a href="#cases"><svg class="seal" viewBox="0 0 48 48" aria-hidden="true"><path d="m24 3 6 4 7 1 2 7 5 5-2 7 1 7-7 3-4 6-8-2-8 2-4-6-7-3 1-7-2-7 5-5 2-7 7-1Z"/><circle cx="24" cy="23" r="13"/><path d="m17 23 5 5 9-10"/></svg>
+    <span><strong>{{passed}} of 6</strong> Stripe test cases passed</span></a>
+   <a href="#cases"><svg class="seal" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 37H7V5h25v5M14 43V11h26v32l-6-4-7 4-7-4ZM20 19h14M20 25h14M20 31h8"/></svg>
+    <span><strong>{{receipts}}</strong> receipts verified</span></a>
+   <a href="#cases"><svg class="seal" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3C18 8 11 9 6 10v12q0 14 18 23 18-9 18-23V10Q32 9 24 3ZM24 9l12 5v9q0 9-12 15-12-6-12-15v-9Z"/><path d="m18 22 4 4 8-8"/></svg>
+    <span><strong>{{extra}}</strong> duplicates with Sentinel</span></a>
+  </div>
+ </div>
+ <section class="demo" id="demo">
+  <div class="frame split">
+   <div>
+    <div class="eyebrow"><i></i> Interactive demo</div>
+    <h2>One approval.<br><em>Two attempts.</em></h2>
+    <p>A customer returns a shirt. The $15 refund succeeds, but the reply never reaches the agent. What happens when it tries again?</p>
+    <div class="choice" role="group" aria-label="Choose the retry">
+     <button data-retry="B" aria-pressed="true">Retry $15.00</button>
+     <button data-retry="C" aria-pressed="false">Change to $15.01</button>
+    </div>
+    <button class="btn paper" id="retry">Run retry <svg><use href="#arrow"/></svg></button>
+    <small>Replays recorded Stripe tests. No money moves.</small>
+    <noscript>Enable JavaScript for the replay and receipt details. The test results below are available without it.</noscript>
+   </div>
+   <div class="ticket-wrap">
+    <div class="slot"></div>
+    <div class="ticket">
+     <div class="ticket-top"><img src="{{mark.svg}}" alt="" width="32" height="30"> Refund receipt <span>TEST</span></div>
+     <div class="line"><span>Customer refund</span><b>$15.00</b></div>
+     <div class="line"><span>Payment service</span><span class="ok">Succeeded</span></div>
+     <div class="line"><span>Agent confirmation</span><span class="warn">Timed out</span></div>
+     <div class="result" aria-live="polite" aria-atomic="true" id="result">
+      <div class="line"><span>Retry request</span><b>$15.00</b></div>
+      <p>Waiting for the agent to retry…</p>
+     </div>
+     <div class="sum"><span>Total refunded</span><strong id="sum">$15.00</strong></div>
+     <div class="barcode"></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="frame cases block" id="cases">
+  <div class="eyebrow"><i></i> Stripe Test Mode &nbsp; / &nbsp; {{date}}</div>
+  <div class="section-head"><h2>Inside the <em>six tests.</em></h2><p>Each case used a separate $100 test payment. Open a row to inspect the refund records and Sentinel’s decision.</p></div>
+  <div class="table-head case-row"><span>Case</span><span>Scenario</span><span>Refunds</span><span>Total</span><span>Outcome</span></div>
+  {{rows}}
+  <p class="fine">Case A deliberately reproduces a duplicate. Cases B–F used Sentinel. These tests describe specific scenarios and cannot predict real-world failure rates.</p>
+ </section>
+ <section class="metrics block" id="benchmarks">
+  <div class="frame split">
+   <div>
+    <div class="eyebrow"><i></i> Offline benchmarks</div>
+    <h2>Where protection<br><em>has a cost.</em></h2>
+    <p>Sentinel stopped duplicates in the retry tests. It also held up one legitimate second refund on a payment whose first refund was still unresolved.</p>
+    <a class="under" href="#trace">Inspect the Gemini trace <svg><use href="#east"/></svg></a>
+   </div>
+   <div class="plot">
+    <h3>Scenarios passed</h3>
+    <div class="legend"><span>November Guard</span><span>Sentinel</span></div>
+    {{metrics}}
+    <p class="fine">Both versions ran against the same simulated billing service. The six additional scenarios are separate from the Stripe tests above.</p>
+   </div>
+  </div>
+ </section>
+ <section class="frame block faq" id="faq">
+  <div><div class="eyebrow"><i></i> FAQ</div><h2>Good to know.</h2></div>
+  <div>
+   <details><summary>How does Sentinel know a refund succeeded?</summary><p>It reads payment records and checks the payment, operation ID, amount, currency and success status. Matching the amount alone could confuse two different refunds. <a href="#case-D">See the same-amount test.</a></p></details>
+   <details><summary>Why isn’t a Stripe idempotency key enough?</summary><p>A stable key helps when the agent repeats the exact operation. A changed request may use another key. Sentinel also tracks the payment and holds conflicting writes until it can resolve the first attempt. <a href="#case-C">Inspect the one-cent change.</a></p></details>
+   <details><summary>Did Gemini move money through Stripe?</summary><p>No. Gemini used a simulated billing tool through the Model Context Protocol (MCP). A separate scripted runner exercised the Stripe test API. <a href="#trace">View the recorded calls.</a></p></details>
+   <details><summary>Can I use Sentinel with live payments?</summary><p>This is a research release tested in simulation and Stripe Test Mode. It has not been validated for production payments. The demo only reads recorded results. <a href="#guide">Read the developer guide.</a></p></details>
+  </div>
+ </section>
+</main>
+<footer><div class="frame bar">
+ <a class="brand" href="#top"><img src="{{mark.svg}}" alt="" width="42" height="37">Ablate <span>Sentinel</span></a>
+ <a href="#guide">Developer guide</a><a href="#trace">Gemini trace</a><a href="#top">Back to top ↑</a>
+</div></footer>
+<dialog id="reader" aria-labelledby="title">
+ <form method="dialog"><button aria-label="Close" class="close"><svg><use href="#plus"/></svg></button></form>
+ <div id="body"></div>
+</dialog>
+<template id="guide">
+ <div class="eyebrow">Developer guide</div><h2 id="title">Run locally.</h2>
+ <p>From a checkout of Ablate Sentinel, use Python 3.12 in the repository root. This local demo uses simulated billing and requires no service credentials.</p>
+ <h3>1. Install the demo dependencies</h3>
+ <pre><code>python -m venv .venv
+{{python}} -m pip install -r requirements-demo.txt</code></pre>
+ <h3>2. Start the Command Center</h3>
+ <pre><code>{{python}} -m ablate.sentinel_server --port 8080</code></pre>
+ <p>On Windows, replace <code>.venv/bin/python</code> with <code>.venv\Scripts\python.exe</code>. Open <code>http://127.0.0.1:8080</code> and select <b>Run local simulation</b>.</p>
+ <h3>Deployment boundary</h3><p>Keep this server on loopback. It includes local state, simulation writes and operator actions. Publish only the generated static website. See <code>docs/PUBLIC_SITE.md</code> for build instructions.</p>
+</template>
+<template id="trace">
+ <div class="eyebrow">Recorded Gemini run</div><h2 id="title">The agent’s retry.</h2>
+ <p>{{model}} called an MCP billing tool twice after losing the first reply. The billing tool was simulated. The model run was separate from Stripe testing.</p>
+ {{trace}}
+</template>
+<template id="video">
+ <h2 class="sr" id="title">Ablate Sentinel walkthrough</h2>
+ <video controls playsinline preload="none" src="{{film.mp4}}" aria-label="Narrated local Command Center walkthrough">
+  <track default kind="captions" srclang="en" label="English" src="{{captions.vtt}}">
+ </video>
+ <p>Recorded walkthrough of the local Command Center · 2:55</p>
+</template>
+{{details}}
+</body>
+</html>

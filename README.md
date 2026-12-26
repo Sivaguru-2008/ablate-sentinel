@@ -8,7 +8,11 @@ Sentinel checks the payment record before a retry can move money again. Support 
 
 [Watch the 2:54.52 demo](docs/media/Ablate-Sentinel.mp4) · [English captions](docs/media/Ablate-Sentinel.srt) · [December contributions](FORGEHACKS_CONTRIBUTIONS.md) · [Evidence](#evidence)
 
-## Try the comparison
+## Public website and local demo
+
+For the public walkthrough, install the dependencies below and run `python -m scripts.preview_public` from the activated environment. Open [the public preview](http://127.0.0.1:18852/). Run `python -m scripts.build_public` to create the static site ZIP. The [website guide](docs/PUBLIC_SITE.md) covers hosting, caching and traffic estimates.
+
+The commands below start the separate local Command Center for running simulations. Keep it on loopback.
 
 From a checkout of `forgehacks/sentinel-2026`, use Python 3.12 in the repository root. No API keys, Node.js or billing account are required.
 

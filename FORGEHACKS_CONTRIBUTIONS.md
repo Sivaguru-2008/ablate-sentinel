@@ -19,6 +19,7 @@ The comparison snapshot labelled November Guard was committed on **December 24**
 | Dec 26 IST | `a69d32a` | Added the side-by-side review, filtered evidence API, offline-only judge control, tests, architecture diagrams and narrated screen recording. | [Viewer](ablate/command_center.html), [evidence checks](ablate/judge_evidence.py), [recording](docs/media/Ablate-Sentinel.mp4) |
 | Dec 26 IST | `574f25f` | Added interactive replay, refund charts, a filterable ledger and mobile operator views. Re-recorded the demo with the same narration and refreshed the screenshots. | [Overview](docs/media/refund-review.png), [Stripe cases](docs/media/stripe-cases.png), [operator console](ablate/operator.html) |
 | Dec 26 IST | `052ba22` | Added a separate public website, browser-only receipt replay, captioned film player and static deployment package. The local payment runtime stays separate. | [Site guide](docs/PUBLIC_SITE.md), [build](scripts/build_public.py), [tests](tests/guard/test_public_site.py) |
+| Dec 26 IST | `816099f` | Connected support requests to the Sentinel fence, local test ledger, approval queue, receipts, saved replies and case history. Both review roles are simulated locally. | [Refund inbox](docs/media/refund-inbox.png), [service](ablate/refund_desk.py), [workflow tests](tests/guard/test_refund_desk.py) |
 
 ## How to audit
 

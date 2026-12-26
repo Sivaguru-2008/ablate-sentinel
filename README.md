@@ -20,9 +20,12 @@ python -m venv .venv
 
 On macOS or Linux, use `python3.12` and `.venv/bin/python`. Open [Refund inbox](http://127.0.0.1:18854/). Use fictional information only.
 
-1. Open Maya’s request and select **Check payment**. Inspect the receipt, edit the reply and select **Save reply & close**.
+1. Open Maya’s request. Select **Inspect lock** to see why billing is paused, then close the dialog and select **Check payment**. Open **View match** for the seven checks. **Test exact retry** replays the request so you can verify that the refund ID stays the same. Inspect the receipt, edit the reply and select **Save reply & close**.
 2. Use **New** to create a sample order. Enter a partial or full refund, review the amount and confirm. Select **Simulate a lost confirmation** to practice recovery.
 3. Open **Approvals** to review a refund above $75. The sandbox lets you perform both roles. Sentinel blocks amounts above $200. **Activity** shows the history for each request.
+4. Open [Protection](http://127.0.0.1:18854/#protection) to find open locks, approvals and failed checks. Select a customer to resume work or a decision to inspect its receipt. **Recorded tests** shows the separate Stripe Test Mode runs, Gemini tool calls with simulated billing and offline benchmark results.
+
+The inbox compares receipts with the stored copies and confirmed refunds with the local ledger. A mismatch blocks closing the case. Without a signing key, receipt checksums detect changes but cannot authenticate the sender.
 
 ![Refund inbox with a customer request, payment check, order and activity](docs/media/refund-inbox.png)
 

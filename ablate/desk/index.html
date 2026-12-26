@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Refund inbox · Ablate Sentinel</title>
+<link rel="icon" href="/ui/mark.svg">
+<link rel="stylesheet" href="/ui/desk.css">
+<script defer src="/ui/desk.js"></script>
+</head>
+<body>
+<header>
+ <a class="brand" href="#inbox"><img src="/ui/mark.svg" width="38" height="35" alt="">Ablate<span>Sentinel</span></a>
+ <nav aria-label="Workspace" id="nav"></nav>
+ <div class="profile">
+  <button data-act="policy" class="sandbox"><i></i>Sandbox</button>
+  <button data-act="policy" aria-label="How this workspace works" id="help"></button>
+  <span class="user">You</span>
+ </div>
+</header>
+<div class="layout" id="workspace">
+ <aside>
+  <div class="inset">
+   <div class="row"><h1 id="folder">Refund inbox</h1><button class="primary compact" data-act="new" id="new">+ New</button></div>
+   <label class="search"><span id="search-icon"></span><input type="search" id="query" aria-label="Search requests" placeholder="Search name or order" autocomplete="off"><kbd>/</kbd></label>
+   <div id="filters" class="tabs"></div>
+  </div>
+  <div id="list">Loading requests…</div>
+ </aside>
+ <main id="main" tabindex="-1"></main>
+</div>
+<dialog aria-labelledby="dialog-title" id="modal"></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Enable JavaScript to open the refund inbox.</noscript>
+</body>
+</html>

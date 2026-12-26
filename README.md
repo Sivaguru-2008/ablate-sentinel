@@ -8,21 +8,31 @@ Sentinel checks the payment record before a retry can move money again. Support 
 
 [Watch the 2:54.52 demo](docs/media/Ablate-Sentinel.mp4) · [English captions](docs/media/Ablate-Sentinel.srt) · [December contributions](FORGEHACKS_CONTRIBUTIONS.md) · [Evidence](#evidence)
 
-## Public website and local demo
-
-For the public walkthrough, install the dependencies below and run `python -m scripts.preview_public` from the activated environment. Open [the public preview](http://127.0.0.1:18852/). Run `python -m scripts.build_public` to create the static site ZIP. The [website guide](docs/PUBLIC_SITE.md) covers hosting, caching and traffic estimates.
-
-The commands below start the separate local Command Center for running simulations. Keep it on loopback.
+## Start the refund inbox
 
 From a checkout of `forgehacks/sentinel-2026`, use Python 3.12 in the repository root. No API keys, Node.js or billing account are required.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-demo.txt
-.\.venv\Scripts\python.exe -m ablate.sentinel_server --port 8080
+.\.venv\Scripts\python.exe -m ablate.refund_desk
 ```
 
-On macOS or Linux, use `python3.12` and `.venv/bin/python`. Open [the Command Center](http://127.0.0.1:8080). Click **Replay** to follow the lost confirmation. Compare the $30 and $15 totals, then open **View refunds** and **View receipt** to inspect the recorded evidence. Choose **Run local simulation** to create fresh records in an isolated billing simulator.
+On macOS or Linux, use `python3.12` and `.venv/bin/python`. Open [Refund inbox](http://127.0.0.1:18854/). Use fictional information only.
+
+1. Open Maya’s request and select **Check payment**. Inspect the receipt, edit the reply and select **Save reply & close**.
+2. Use **New** to create a sample order. Enter a partial or full refund, review the amount and confirm. Select **Simulate a lost confirmation** to practice recovery.
+3. Open **Approvals** to review a refund above $75. The sandbox lets you perform both roles. Sentinel blocks amounts above $200. **Activity** shows the history for each request.
+
+![Refund inbox with a customer request, payment check, order and activity](docs/media/refund-inbox.png)
+
+The desk runs the local Sentinel fence, approval queue, policy engine and receipt checks against a simulated payment ledger. Each test order supports one refund. A browser cookie selects a local workspace for 30 days. Clearing it starts a new workspace. Records persist in `refund_desk.db`. No payment, model or email service is contacted. Run one process on loopback only. Public multi-user deployment requires authentication, separate reviewer permissions and a scalable storage design.
+
+## Recorded evidence and comparisons
+
+Run `python -m scripts.preview_public` in the activated environment to view the [static walkthrough](http://127.0.0.1:18852/). Its [hosting package](docs/PUBLIC_SITE.md) contains only the walkthrough.
+
+Run `python -m ablate.sentinel_server --port 8080` for the [Command Center](http://127.0.0.1:8080) shown in the video. Click **Replay** to follow the lost confirmation. Compare the $30 and $15 totals, then open **View refunds** and **View receipt** to inspect the recorded evidence.
 
 ![Side-by-side refund review showing the same authorization and two different totals](docs/media/refund-review.png)
 

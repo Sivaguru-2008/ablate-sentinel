@@ -510,13 +510,7 @@ def make_handler(runtime: SentinelRuntime) -> type[BaseHTTPRequestHandler]:
                 self._send_json(200, evidence)
                 return
             if parsed.path in ("/", "/index.html", "/operator"):
-                page = "operator.html" if parsed.path == "/operator" else "command_center.html"
-                raw = Path(__file__).with_name(page).read_bytes()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(raw)))
-                self.end_headers()
-                self.wfile.write(raw)
+                self._send_json(404, {"error": "legacy frontend removed; use ablate.workbench"})
                 return
             self._send_json(404, {"error": "not found"})
 

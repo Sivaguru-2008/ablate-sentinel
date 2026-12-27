@@ -173,6 +173,8 @@ class ReconcileConfig(BaseModel):
     min_age_seconds: float = Field(default=0.0, ge=0)
     allow_auto_retry_on_absence: bool = True
     pagination_flag_field: str = "has_more"
+    cursor_param: str | None = None
+    max_pages: int = Field(default=1, ge=1, le=20)
 
 
 class StoreConfig(BaseModel):
@@ -264,6 +266,7 @@ class GuardConfig(BaseModel):
     provenance_enabled: bool = False
     # Sentinel drift shield: block concurrent/drifted retries on an unresolved resource
     sentinel_resource_lock: bool = True
+    sentinel_resource_lock_wait_seconds: float = Field(default=0.0, ge=0.0)
     store: StoreConfig = Field(default_factory=StoreConfig)
     upstreams: list[UpstreamConfig] = Field(default_factory=list)
     tools: dict[str, ToolConfig] = Field(default_factory=dict)

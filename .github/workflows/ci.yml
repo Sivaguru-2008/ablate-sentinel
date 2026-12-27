@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, forgehacks/sentinel-2026]
   pull_request:
 
 jobs:
@@ -24,8 +24,26 @@ jobs:
       - name: Install dependencies
         run: uv sync --python ${{ matrix.python-version }} --extra dev
 
-      - name: Lint new code (ruff)
-        run: uv run ruff check ablate tests/guard
+      - name: Lint code and scripts (ruff)
+        run: uv run ruff check ablate tests/guard scripts
 
-      - name: Run Guard unit and integration tests
-        run: uv run pytest tests/guard -m "not live"
+      - name: Run offline test suite
+        run: uv run pytest -m "not live"
+
+  ui-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install UI dependencies
+        run: npm --prefix ui ci
+
+      - name: Type-check and build UI
+        run: npm --prefix ui run build

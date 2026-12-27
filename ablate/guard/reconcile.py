@@ -115,38 +115,77 @@ async def reconcile_effect(
         if val is not None:
             read_args[target_key] = val
 
-    try:
-        read_res = await call_read_tool(reconcile_cfg.tool, read_args)
-    except Exception as exc:
-        logger.warning(
-            "Reconciliation read tool %s failed for identity %s: %s",
-            reconcile_cfg.tool,
-            record.identity,
-            exc,
-        )
-        return ReconcileResult(
-            outcome=ReconcileOutcome.UNSURE,
-            reason=f"Reconciliation lookup {reconcile_cfg.tool!r} failed: {exc}",
-        )
+    max_pages = reconcile_cfg.max_pages if reconcile_cfg.cursor_param else 1
+    current_args = dict(read_args)
+    all_items: list[dict[str, Any]] = []
+    seen_cursors: set[str] = set()
+    pages_payloads: list[Any] = []
+    truncated = False
+    has_more: Any = False
 
-    if read_res.is_error:
-        return ReconcileResult(
-            outcome=ReconcileOutcome.UNSURE,
-            reason=f"Reconciliation lookup {reconcile_cfg.tool!r} returned an error",
-        )
+    for page_idx in range(max_pages):
+        try:
+            read_res = await call_read_tool(reconcile_cfg.tool, current_args)
+        except Exception as exc:
+            logger.warning(
+                "Reconciliation read tool %s failed for identity %s: %s",
+                reconcile_cfg.tool,
+                record.identity,
+                exc,
+            )
+            return ReconcileResult(
+                outcome=ReconcileOutcome.UNSURE,
+                reason=f"Reconciliation lookup {reconcile_cfg.tool!r} failed: {exc}",
+            )
 
-    payload = _extract_payload(read_res)
-    items = _extract_list(payload, reconcile_cfg.list_path)
-    if items is None:
-        return ReconcileResult(
-            outcome=ReconcileOutcome.UNSURE,
-            reason=(
-                f"Reconciliation lookup {reconcile_cfg.tool!r} did not return a list "
-                f"at {reconcile_cfg.list_path!r}"
-            ),
-        )
+        if read_res.is_error:
+            return ReconcileResult(
+                outcome=ReconcileOutcome.UNSURE,
+                reason=f"Reconciliation lookup {reconcile_cfg.tool!r} returned an error",
+            )
 
-    ev_hash = compute_evidence_hash(payload)
+        payload = _extract_payload(read_res)
+        page_items = _extract_list(payload, reconcile_cfg.list_path)
+        if page_items is None:
+            return ReconcileResult(
+                outcome=ReconcileOutcome.UNSURE,
+                reason=(
+                    f"Reconciliation lookup {reconcile_cfg.tool!r} did not return a list "
+                    f"at {reconcile_cfg.list_path!r}"
+                ),
+            )
+
+        pages_payloads.append(payload)
+        all_items.extend(page_items)
+
+        has_more = False
+        next_cursor: Any = None
+        if isinstance(payload, dict):
+            has_more = payload.get(reconcile_cfg.pagination_flag_field)
+            next_cursor = payload.get("next_cursor")
+
+        more_available = bool(has_more) or (next_cursor is not None and next_cursor != "")
+        if not more_available:
+            truncated = False
+            break
+
+        if (
+            reconcile_cfg.cursor_param
+            and next_cursor not in (None, "")
+            and str(next_cursor) not in seen_cursors
+            and page_idx + 1 < max_pages
+        ):
+            seen_cursors.add(str(next_cursor))
+            current_args = dict(read_args)
+            current_args[reconcile_cfg.cursor_param] = next_cursor
+            continue
+
+        truncated = True
+        break
+
+    ev_input: Any = pages_payloads[0] if len(pages_payloads) == 1 else pages_payloads
+    ev_hash = compute_evidence_hash(ev_input)
+    items = all_items
 
     for item in items:
         matched = True
@@ -190,20 +229,17 @@ async def reconcile_effect(
         )
 
     # Sentinel safety gate 1: never conclude absence from a paginated/truncated list.
-    if isinstance(payload, dict):
-        has_more = payload.get(reconcile_cfg.pagination_flag_field)
-        next_cursor = payload.get("next_cursor")
-        if bool(has_more) or (next_cursor is not None and next_cursor != ""):
-            return ReconcileResult(
-                outcome=ReconcileOutcome.UNSURE,
-                reason=(
-                    f"Reconciliation lookup {reconcile_cfg.tool!r} returned a truncated/"
-                    "paginated response; refusing to auto-retry irreversible effect."
-                ),
-                evidence_hash=ev_hash,
-                evidence_summary=f"{reconcile_cfg.tool}"
-                    f" truncated (has_more={has_more}, {len(items)} inspected)",
-            )
+    if truncated:
+        return ReconcileResult(
+            outcome=ReconcileOutcome.UNSURE,
+            reason=(
+                f"Reconciliation lookup {reconcile_cfg.tool!r} returned a truncated/"
+                "paginated response; refusing to auto-retry irreversible effect."
+            ),
+            evidence_hash=ev_hash,
+            evidence_summary=f"{reconcile_cfg.tool}"
+                f" truncated (has_more={has_more}, {len(items)} inspected)",
+        )
 
     # Sentinel safety gate 2: respect eventual-consistency settle grace period.
     if now is not None and reconcile_cfg.min_age_seconds > 0:

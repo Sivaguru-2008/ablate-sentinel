@@ -502,25 +502,42 @@ class Fence:
             and self.config.mode_for_tool(tool_name) == GuardMode.ENFORCE
         ):
             now_lock = self._clock()
-            try:
-                lock_ok, conflict = self.store.acquire_resource_lock(  # type: ignore[attr-defined]
-                    resource_key=effect_id.resource_key,
-                    tool=tool_name,
-                    scope_key=effect_id.scope_key,
-                    effect_identity=effect_id.identity,
-                    args_hash=effect_id.args_hash,
-                    now=now_lock,
-                    expires_at=now_lock + max(self.config.inflight_wait_seconds * 2.0, 30.0),
-                )
-            except StoreError as exc:
-                return await self._handle_store_error(
-                    exc=exc,
-                    tool_name=tool_name,
-                    effect_class=effect_class,
-                    effect_id=effect_id,
-                    mode=self.config.mode_for_tool(tool_name),
-                    executor=executor,
-                )
+            lock_deadline = now_lock + self.config.sentinel_resource_lock_wait_seconds
+            lock_ok = False
+            conflict: dict[str, Any] | None = None
+            while True:
+                now_lock = self._clock()
+                try:
+                    lock_ok, conflict = self.store.acquire_resource_lock(  # type: ignore[attr-defined]
+                        resource_key=effect_id.resource_key,
+                        tool=tool_name,
+                        scope_key=effect_id.scope_key,
+                        effect_identity=effect_id.identity,
+                        args_hash=effect_id.args_hash,
+                        now=now_lock,
+                        expires_at=now_lock + max(self.config.inflight_wait_seconds * 2.0, 30.0),
+                    )
+                except StoreError as exc:
+                    return await self._handle_store_error(
+                        exc=exc,
+                        tool_name=tool_name,
+                        effect_class=effect_class,
+                        effect_id=effect_id,
+                        mode=self.config.mode_for_tool(tool_name),
+                        executor=executor,
+                    )
+                if lock_ok or conflict is None:
+                    break
+                # Only wait for in-flight EXECUTING locks when caller explicitly opts in.
+                # AMBIGUOUS locks always fail closed immediately.
+                if (
+                    conflict.get("state") == "EXECUTING"
+                    and self.config.sentinel_resource_lock_wait_seconds > 0
+                    and self._clock() < lock_deadline
+                ):
+                    await asyncio.sleep(0.05)
+                    continue
+                break
             if not lock_ok and conflict is not None:
                 # Release our pending effect row as FAILED so it never sticks as stale.
                 self.store.mark_failed(

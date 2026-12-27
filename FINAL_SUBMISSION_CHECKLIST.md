@@ -7,7 +7,7 @@ Deadline **27 December 2026, 10:30 PM IST** (12:00 PM EST). The [event overview]
 ## Verified locally on 26 December IST
 
 - [x] Correct branch `forgehacks/sentinel-2026`. Starting point `e2d59f1`. Judge implementation `a69d32a`. Local baseline tag `v0.1-november-baseline` resolves to `a6d6024`.
-- [x] Full regression **130 passed, 2 skipped in 70.10s** (re-verified Dec 27 IST via `scripts/verify_release.py`). `ruff check ablate tests/guard scripts` and `npm --prefix ui run build` (`tsc --noEmit && vite build`) both passed cleanly. Optional PostgreSQL and read-only Stripe checks skipped because the release script removes their environment variables. Historical [connectivity result](STRIPE_VERIFICATION.md#test-history) retained.
+- [x] Full regression **133 passed, 2 skipped in 71.54s** (re-verified Dec 27 IST via `scripts/verify_release.py`). `ruff check ablate tests/guard scripts` and `npm --prefix ui run build` (`tsc --noEmit && vite build`) both passed cleanly. Optional PostgreSQL and read-only Stripe checks skipped because the release script removes their environment variables. Historical [connectivity result](STRIPE_VERIFICATION.md#test-history) retained.
 - [x] [Refund inbox](docs/media/refund-inbox.png) checked with simulated payments. Browser journeys included new orders, partial refunds, changed retries, recovery, approval and decline, policy caps, receipt download, internal notes, replies and closed requests.
 - [x] Tested the Protection view across eight viewport widths, including receipt filters, lock inspection, recorded Stripe and Gemini details, and navigation back to the affected order. Replayed identical requests after recovery and direct refunds. Confirmed that reply drafts survived retries.
 - [x] [Static website](docs/PUBLIC_SITE.md) built locally. Chrome checked layouts at 291–1440 px, both retry choices, six case dialogs, trace, guide, film and captions. Public hosting and capacity remain unverified.
@@ -58,9 +58,9 @@ ffprobe -v error -show_entries stream=codec_name,width,height,duration:format=du
 ffmpeg -v error -xerror -i docs/media/Ablate-Sentinel.mp4 -map 0:v -map 0:a -f null -
 ```
 
-## Publication command · not executed
+## Publication log · executed
 
-Only after authorization, recheck remote refs and publish these two refs without force. Do not push all branches or tags.
+Release branch `forgehacks/sentinel-2026` (also pushed as default `main`) and baseline tag `v0.1-november-baseline` are published to [Sivaguru-2008/ablate-sentinel](https://github.com/Sivaguru-2008/ablate-sentinel). Before any future release push, recheck remote refs without force:
 
 ```powershell
 git ls-remote --refs origin refs/heads/forgehacks/sentinel-2026 refs/tags/v0.1-november-baseline

@@ -86,7 +86,7 @@ Every benchmark artifact is checked into `benchmarks/results/` and reproducible 
 | **Live Gemini via MCP** (simulated billing) | **$30 → $15** | Gemini made 2 calls per path after an injected timeout. Sentinel reconciled the first refund (`re_0001`). |
 | **Frozen Baseline vs. Sentinel** (offline) | **Core 4/5 → 5/5 · OOD 3/6 → 5/6** | True isolated git worktree comparison against `v0.1-november-baseline` (`a6d6024`). Core duplicates: `1/3 → 0/3`. OOD duplicates: `2/3 → 0/3`. |
 | **Local Stripe HTTP Contract Mock** | **6/6 passed** | Also verifies `pending`, `failed`, `canceled`, and `action_required` responses never count as successful writes. |
-| **Automated Regression Suite** | **130 passed, 2 skipped** | Full offline pytest suite (`verify_release.py`, `70.10s`). Optional PostgreSQL and live read-only Stripe smoke tests skip when env vars are unset. `ruff check` and `ui` build pass cleanly. |
+| **Automated Regression Suite** | **133 passed, 2 skipped** | Full offline pytest suite (`verify_release.py`, `71.54s`). Optional PostgreSQL and live read-only Stripe smoke tests skip when env vars are unset. `ruff check ablate tests/guard scripts` and `ui` build pass cleanly. |
 
 ## Challenges and accomplishments
 
@@ -104,8 +104,8 @@ In real **Stripe Test Mode**, we also verified Case D: when a payment already ha
 
 We disclose one deliberate failure openly:
 - **Safety-vs-concurrency trade-off (`5/6` OOD):** In `ood_concurrent_legit_same_resource`, a *simultaneous* legitimate partial refund on the same `payment_intent` was blocked (`BLOCKED_RESOURCE_LOCK`) while another refund was in flight. We kept this as an honest failure rather than weakening the lock.
-- **Receipt signing:** Without `ABLATE_RECEIPT_SECRET`, receipts use an unkeyed SHA-256 checksum (detects accidental corruption, not forged hashes). Production requires HMAC/KMS attestation.
-- **Next steps:** Add serialized per-payment approval queues for concurrent legitimate partial refunds, combine live Gemini tool calls directly with Stripe Test Mode end-to-end, and test multi-replica distributed locking before any production pilot.
+- **Receipt signing:** Without `ABLATE_RECEIPT_SECRET`, receipts use an unkeyed SHA-256 checksum (detects accidental corruption, not forged hashes). Receipts now record explicit `sig_alg` and optional `key_id` metadata for safe key rotation; production requires HMAC/KMS attestation.
+- **Opt-in enhancements & next steps:** Added opt-in bounded wait (`sentinel_resource_lock_wait_seconds`) for in-flight `EXECUTING` locks and bounded cursor pagination (`cursor_param`, `max_pages`) in reconciliation while keeping default fail-closed `5/6` benchmark behavior intact. Remaining steps: combine live Gemini tool calls directly with Stripe Test Mode end-to-end, and test multi-replica distributed locking before any production pilot.
 
 ## Existing work and December contribution
 
@@ -144,7 +144,7 @@ Full commit-by-commit audit trail: [`FORGEHACKS_CONTRIBUTIONS.md`](FORGEHACKS_CO
 
 ### Editor checklist *(remove this section before pasting into Devpost)*
 
-- [ ] Push `forgehacks/sentinel-2026` and tag `v0.1-november-baseline` to GitHub (verify signed-out access).
+- [x] Release branch `forgehacks/sentinel-2026` (also default `main`) and tag `v0.1-november-baseline` pushed to `Sivaguru-2008/ablate-sentinel` (verify signed-out access).
 - [ ] Upload `docs/media/Ablate-Sentinel.mp4` + `docs/media/Ablate-Sentinel.srt` publicly (YouTube/Vimeo) and replace `<INSERT_PUBLIC_VIDEO_URL_BEFORE_SUBMITTING>`.
 - [ ] Confirm track is set to **AI + Cybersecurity**.
 - [ ] Verify all team members (1–4 students) are added on Devpost and eligible under ForgeHacks rules.

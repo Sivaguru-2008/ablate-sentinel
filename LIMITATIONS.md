@@ -28,7 +28,8 @@
    can recompute hashes). Configure `ABLATE_RECEIPT_SECRET` for
    **`HMAC_SHA256_AUTHENTICATED`** verification.
 
-5. **Public GitHub branch, demo video, and organizer eligibility pending.**
-   `forgehacks/sentinel-2026` has not yet been pushed to `origin` in this
-   session, no fresh `<3 min` demo video has been uploaded/verified, and
-   organizer confirmation of the existing-project rule is pending.
+5. **Signed-out GitHub check, hosted demo video, and organizer eligibility pending.**
+   `forgehacks/sentinel-2026` (and baseline tag `v0.1-november-baseline`) are published to
+   [Sivaguru-2008/ablate-sentinel](https://github.com/Sivaguru-2008/ablate-sentinel),
+   but signed-out verification, a publicly hosted `<3 min` demo video with captions,
+   and organizer confirmation of the existing-project rule remain pending.

@@ -11,7 +11,7 @@ Sentinel checks the payment record before a retry can move money again. Support 
 | **Stripe Test Mode** | **6/6 scenarios** · Unprotected **2 refunds / $30** vs. Protected **1 refund / $15** · 7 authorized refunds ($105), 0 extras, **8 verified receipts** · [Read-back](STRIPE_VERIFICATION.md) |
 | **Live Gemini via MCP** | Unprotected **2 refunds ($30)** vs. Protected **1 refund ($15)** · Simulated billing · [Trajectory](benchmarks/results/live_gemini_mcp_results.json) |
 | **Frozen Baseline vs. Sentinel** | Core **4/5 → 5/5** · OOD **3/6 → 5/6** (1 honest concurrency trade-off) · [Comparison](BENCHMARK_RESULTS.md) |
-| **Tests & Build** | **130 passed, 2 skipped** (`70.10s`) · `ruff` clean · `ui` build clean · [Checklist](FINAL_SUBMISSION_CHECKLIST.md) |
+| **Tests & Build** | **133 passed, 2 skipped** (`71.54s`) · `ruff` clean · `ui` build clean · [Checklist](FINAL_SUBMISSION_CHECKLIST.md) |
 
 [Watch the 2:54.52 demo](docs/media/Ablate-Sentinel.mp4) · [English captions](docs/media/Ablate-Sentinel.srt) · [Devpost copy](DEVPOST_SUBMISSION.md) · [December contributions](FORGEHACKS_CONTRIBUTIONS.md) · [Evidence](#evidence)
 

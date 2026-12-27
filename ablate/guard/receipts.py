@@ -65,6 +65,8 @@ class ExecutionReceipt:
     audit_seq: int | None = None
     audit_hash: str | None = None
     receipt_hash: str = ""
+    sig_alg: str = "UNKEYED_SHA256_CHECKSUM"
+    key_id: str | None = None
 
     def hash_payload(self) -> dict[str, Any]:
         return {
@@ -91,12 +93,17 @@ class ExecutionReceipt:
 
     def verify(self, *, signing_key: str | None = None) -> bool:
         key = signing_key if signing_key is not None else os.environ.get("ABLATE_RECEIPT_SECRET")
-        expected = compute_receipt_hash(self.hash_payload(), signing_key=key or None)
+        if self.sig_alg == "UNKEYED_SHA256_CHECKSUM":
+            expected = compute_receipt_hash(self.hash_payload(), signing_key=None)
+        else:
+            expected = compute_receipt_hash(self.hash_payload(), signing_key=key or None)
         return hmac.compare_digest(self.receipt_hash, expected)
 
     def to_dict(self) -> dict[str, Any]:
         data = self.hash_payload()
         data["receipt_hash"] = self.receipt_hash
+        data["sig_alg"] = self.sig_alg
+        data["key_id"] = self.key_id
         return data
 
 
@@ -121,9 +128,15 @@ def build_receipt(
     audit_seq: int | None = None,
     audit_hash: str | None = None,
     signing_key: str | None = None,
+    key_id: str | None = None,
 ) -> ExecutionReceipt:
     """Create a sealed `ExecutionReceipt` with a verifiable digest."""
     receipt_id = f"rcpt_{uuid.uuid4().hex[:16]}"
+    key = signing_key if signing_key is not None else os.environ.get("ABLATE_RECEIPT_SECRET")
+    sig_alg = "HMAC_SHA256_AUTHENTICATED" if key else "UNKEYED_SHA256_CHECKSUM"
+    resolved_key_id = (
+        key_id if key_id is not None else (os.environ.get("ABLATE_RECEIPT_KEY_ID") if key else None)
+    )
     draft = ExecutionReceipt(
         receipt_id=receipt_id,
         ts=ts,
@@ -144,8 +157,9 @@ def build_receipt(
         evidence_summary=evidence_summary,
         audit_seq=audit_seq,
         audit_hash=audit_hash,
+        sig_alg=sig_alg,
+        key_id=resolved_key_id,
     )
-    key = signing_key if signing_key is not None else os.environ.get("ABLATE_RECEIPT_SECRET")
     digest = compute_receipt_hash(draft.hash_payload(), signing_key=key or None)
     return ExecutionReceipt(**{**draft.__dict__, "receipt_hash": digest})
 
@@ -195,10 +209,23 @@ class ReceiptStore:
                 evidence_summary TEXT,
                 audit_seq INTEGER,
                 audit_hash TEXT,
-                receipt_hash TEXT NOT NULL
+                receipt_hash TEXT NOT NULL,
+                sig_alg TEXT NOT NULL DEFAULT 'UNKEYED_SHA256_CHECKSUM',
+                key_id TEXT
             )
             """
         )
+        # Backwards-compatible migration for pre-existing receipt databases.
+        existing_cols = {
+            str(r["name"]) for r in conn.execute("PRAGMA table_info(execution_receipts)").fetchall()
+        }
+        if "sig_alg" not in existing_cols:
+            conn.execute(
+                "ALTER TABLE execution_receipts "
+                "ADD COLUMN sig_alg TEXT NOT NULL DEFAULT 'UNKEYED_SHA256_CHECKSUM'"
+            )
+        if "key_id" not in existing_cols:
+            conn.execute("ALTER TABLE execution_receipts ADD COLUMN key_id TEXT")
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_receipts_identity"
             " ON execution_receipts (effect_identity)"
@@ -225,8 +252,8 @@ class ReceiptStore:
                     receipt_id, ts, tenant, session, run_id, tool, effect_class,
                     effect_identity, resource_key, args_hash, state_before, state_after,
                     decision, rule_ids, approver, evidence_hash, evidence_summary,
-                    audit_seq, audit_hash, receipt_hash
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    audit_seq, audit_hash, receipt_hash, sig_alg, key_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     receipt.receipt_id,
@@ -249,6 +276,8 @@ class ReceiptStore:
                     receipt.audit_seq,
                     receipt.audit_hash,
                     receipt.receipt_hash,
+                    receipt.sig_alg,
+                    receipt.key_id,
                 ),
             )
 
@@ -277,6 +306,10 @@ class ReceiptStore:
             audit_seq=int(row["audit_seq"]) if row["audit_seq"] is not None else None,
             audit_hash=str(row["audit_hash"]) if row["audit_hash"] is not None else None,
             receipt_hash=str(row["receipt_hash"]),
+            sig_alg=(
+                str(row["sig_alg"]) if row["sig_alg"] is not None else "UNKEYED_SHA256_CHECKSUM"
+            ),
+            key_id=str(row["key_id"]) if row["key_id"] is not None else None,
         )
 
     def list_receipts(

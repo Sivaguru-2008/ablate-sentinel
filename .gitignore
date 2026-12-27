@@ -25,6 +25,10 @@ benchmarks/results/stripe_runs/
 node_modules/
 ui/dist/
 
+# Local scratch / paper artifacts
+paper_inputs/
+paper_output/
+
 # OS
 .DS_Store
 Thumbs.db

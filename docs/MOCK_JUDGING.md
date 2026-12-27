@@ -7,7 +7,7 @@ Review of the local release on 26 December IST. This is a simulated judge assess
 | Real-world impact and relevance | 17/20 | Support teams can see the extra $15 and show the correct receipt. No merchant pilot, observed incident rate or measured support time savings. |
 | Technical implementation and AI use | 18/20 | Two real Gemini tool trajectories, separate Stripe execution, charge read-back, a killed worker and eight verified checksums. No combined model-to-Stripe run or multi-replica recovery evidence. |
 | Innovation and creativity | 17/20 | A payment lock catches a one-cent change. Operation IDs distinguish equal refunds, and a prior implementation supplies a useful comparison. The mechanisms rely on established payment and distributed systems techniques. |
-| Execution and completeness | 16/20 | Clean local startup, 118 passes, 6/6 Stripe cases and 5/6 additional offline cases. One concurrent approval waits. The release branch and hosted video remain inaccessible to judges. |
+| Execution and completeness | 16/20 | Clean local startup, 130 passes (2 skipped), 6/6 Stripe cases and 5/6 additional offline cases. One concurrent approval waits. The release branch and hosted video remain inaccessible to judges. |
 | Presentation and communication | 18/20 | The opening comparison explains the failure before introducing MCP. The recorded receipt and architecture drawings show why the outcomes differ. Small receipt hashes are best inspected interactively. |
 | **Total** | **86/100** | Local assessment only. Missing public deliverables can prevent judging regardless of this score. |
 

@@ -452,7 +452,7 @@ class Desk:
         }
 
 
-def create_app(path):
+def create_app(path, *, home_path="/"):
     @asynccontextmanager
     async def lifespan(app):
         app.state.desk = Desk(path)
@@ -523,7 +523,7 @@ def create_app(path):
 
     return Starlette(
         routes=[
-            Route("/", home),
+            Route(home_path, home),
             Route("/recordings", archive),
             Route("/desk", api, methods=["GET", "POST"]),
             Mount("/ui", app=StaticFiles(directory=STATIC)),

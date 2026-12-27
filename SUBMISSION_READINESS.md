@@ -12,7 +12,7 @@ and the [recorded demo](docs/media/Ablate-Sentinel.mp4). The
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| Safety patch regression | **PASS** | Guard suite reproduced `86 passed, 2 skipped`. The verified Stripe commit reached `112 passed, 2 skipped`. The release adds six checks for `118 passed, 2 skipped`. [Test history](STRIPE_VERIFICATION.md#test-history) |
+| Safety patch regression | **PASS** | Full offline suite reproduced **`130 passed, 2 skipped` in `70.10s`** via `scripts/verify_release.py` (up from `118 passed` at `a69d32a`). `ruff check` and `npm --prefix ui run build` pass cleanly. [Test history](STRIPE_VERIFICATION.md#test-history) |
 | Actual frozen-baseline comparison | **PASS** | Executed `v0.1-november-baseline` (`a6d6024`) inside isolated git worktree `..\.worktrees\nov-baseline` via `benchmarks/run_p0_evaluation.py` → `benchmarks/results/p0_eval_results.json` |
 | Genuinely different OOD scenarios + raw `k/n` | **PASS** | Core: Sentinel `5/5` (`dup=0/3`) vs frozen Nov `4/5` (`dup=1/3`). OOD: Sentinel `5/6` (`dup=0/3`, `legit=1/2` honest trade-off) vs frozen Nov `3/6` (`dup=2/3`, `legit=1/2`) |
 | `keyword_text_filter` accurately relabelled | **PASS** | Renamed from `prompt_guard`; explicitly documented as NOT an LLM-based safety guard |

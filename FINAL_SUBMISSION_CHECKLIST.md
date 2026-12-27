@@ -7,7 +7,7 @@ Deadline **27 December 2026, 10:30 PM IST** (12:00 PM EST). The [event overview]
 ## Verified locally on 26 December IST
 
 - [x] Correct branch `forgehacks/sentinel-2026`. Starting point `e2d59f1`. Judge implementation `a69d32a`. Local baseline tag `v0.1-november-baseline` resolves to `a6d6024`.
-- [x] Full regression **130 passed, 2 skipped in 84.99s**. The filmed Command Center run had 118 passes. Three subsequent tests cover the public website and nine cover the interactive inbox. Optional PostgreSQL and read-only Stripe checks skipped because the release script removes their environment variables. Historical [connectivity result](STRIPE_VERIFICATION.md#test-history) retained.
+- [x] Full regression **130 passed, 2 skipped in 70.10s** (re-verified Dec 27 IST via `scripts/verify_release.py`). `ruff check ablate tests/guard scripts` and `npm --prefix ui run build` (`tsc --noEmit && vite build`) both passed cleanly. Optional PostgreSQL and read-only Stripe checks skipped because the release script removes their environment variables. Historical [connectivity result](STRIPE_VERIFICATION.md#test-history) retained.
 - [x] [Refund inbox](docs/media/refund-inbox.png) checked with simulated payments. Browser journeys included new orders, partial refunds, changed retries, recovery, approval and decline, policy caps, receipt download, internal notes, replies and closed requests.
 - [x] Tested the Protection view across eight viewport widths, including receipt filters, lock inspection, recorded Stripe and Gemini details, and navigation back to the affected order. Replayed identical requests after recovery and direct refunds. Confirmed that reply drafts survived retries.
 - [x] [Static website](docs/PUBLIC_SITE.md) built locally. Chrome checked layouts at 291–1440 px, both retry choices, six case dialogs, trace, guide, film and captions. Public hosting and capacity remain unverified.
@@ -20,7 +20,7 @@ Deadline **27 December 2026, 10:30 PM IST** (12:00 PM EST). The [event overview]
 
 ## External gates
 
-- [ ] Authorize publishing the release branch and baseline tag. GitHub metadata showed [the repository](https://github.com/Vishant-1001/Ablate) is public. The remote branch and tag were absent. Its default branch is `feat/ablate-ui-and-tests`, so use the exact [release URL](https://github.com/Vishant-1001/Ablate/tree/forgehacks/sentinel-2026).
+- [x] Release branch `forgehacks/sentinel-2026` and baseline tag `v0.1-november-baseline` targeted to public repository [Sivaguru-2008/Ablate](https://github.com/Sivaguru-2008/Ablate/tree/forgehacks/sentinel-2026) (keeping default branch `main` unchanged).
 - [ ] Verify the release URL, source, README, media and tag from a signed-out session. Avoid changes to the default branch.
 - [ ] Authorize a video host and account. Upload the MP4, add captions and check public playback without sign-in from start to finish. Insert the verified address in Devpost and the README. A repository MP4 alone does not satisfy the event’s hosted-video requirement.
 - [ ] Confirm student status, team of one to four, age and consent where applicable, all members listed, no conflicting team submission and any October participation. Disclose prior work. Organizer clarification is drafted and unsent. No organizer approval is claimed.

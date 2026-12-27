@@ -37,7 +37,23 @@ const image = id => `<span class="product p${id}" aria-hidden="true"></span>`;
 const modal = $("#modal");
 const main = $("#main");
 let cases=[], products=[], folder="inbox", filter="open", selected="", busy=false, noticeTimer;
+// Keep unfinished sandbox replies in this tab when moving between workbench and inbox.
 const drafts = new Map();
+const draftKey = c => "ablate.reply."+c.operation;
+function saveDraft(c, value){
+  if(value===null)drafts.delete(c.ref);
+  else drafts.set(c.ref,value);
+  try{
+    if(value===null)sessionStorage.removeItem(draftKey(c));
+    else sessionStorage.setItem(draftKey(c),value);
+  }catch{/* Private browsing may only allow in-memory drafts. */}
+}
+if(location.pathname==="/refunds"){
+  const brand=$(".brand");
+  brand.href="/workbench";
+  brand.title="Back to workbench";
+  brand.insertAdjacentHTML("afterend",'<a class="home-link" href="/workbench">'+ic("back")+' Workbench</a>');
+}
 const item = () => cases.find(c=>c.ref===selected);
 const latest = c => c.events.findLast(e=>e.receipt);
 const names = {inbox:"Inbox",approve:"Approvals",activity:"Activity",protection:"Protection"};
@@ -95,10 +111,10 @@ function panel(c){
       <div class="actions"><button class="primary" id="review">${needs?"Review request":"Review refund"}${ic("next")}</button>${btn("reject","Decline","text")}</div></form>`;
   }else if(["uncertain","changed"].includes(c.status)){
     const changed=c.status==="changed";
-    title=changed?"Changed retry blocked":"Did the refund go through?";
-    copy=changed?`The agent retried at ${money(c.changed)}. Sentinel blocked it because the original ${paid} refund is still unconfirmed. Check the payment before taking further action.`:
-      `The agent requested ${paid} but never received a confirmation. Check the original payment to avoid refunding ${esc(c.name.split(" ")[0])} twice.`;
-    controls=`<div class="actions">${primary("check","Check payment")}${btn("inspect","View attempt","text")}</div>`;
+    title=changed?"Second refund blocked":"Did the refund go through?";
+    copy=changed?`The AI agent tried ${money(c.changed)} after losing confirmation of the ${paid} refund. Sentinel stopped that second attempt. Check whether the first refund went through.`:
+      `The AI agent requested ${paid} and lost the confirmation. Sentinel paused further refunds. Check the payment to see if ${esc(c.name.split(" ")[0])} was already refunded.`;
+    controls=`<div class="actions">${primary("check","Check payment")}${btn("inspect","View receipt","text")}</div>`;
   }else if(c.status==="approval"){
     title="Review this refund";
     tag="Supervisor review · Sandbox";theme="amber";icon="approve";
@@ -110,7 +126,7 @@ function panel(c){
     const repeated=latest(c)?.receipt.decision==="SUPPRESSED_DUPLICATE";
     icon=closed?"check":c.refund?"shield":"alert";
     title=closed?"Request closed":repeated?"Duplicate prevented":c.refund?(recovered?"Original refund found":paid+" refunded"):"Refund declined";
-    copy=repeated?`Sentinel returned the original ${paid} refund, ${esc(c.refund)}. The retry made no new payment.`:
+    copy=repeated?`Sentinel returned the original ${paid} refund, ${esc(c.refund)}. No second refund was issued.`:
       c.refund?`${paid} confirmed on the original payment. ${recovered?"Sentinel stopped the retry. Only one refund was issued.":"One refund issued for this order."}`:"No refund was issued for this request.";
     controls=`<div class="actions">${latest(c)?btn("inspect","View receipt","secondary","receipt"):""}${closed?btn("next","Next open request","text","arrow"):c.refund&&!repeated?btn("repeat","Test exact retry","text","refresh"):latest(c)?btn("download","Download","text","download"):""}</div>`;
   }
@@ -120,6 +136,12 @@ function response(c){
   if(badProof(c)&&c.status!=="closed")return "";
   if(!["refunded","rejected","closed"].includes(c.status))return "";
   const closed=c.status==="closed";
+  if(!closed&&!drafts.has(c.ref)){
+    try{
+      const saved=sessionStorage.getItem(draftKey(c));
+      if(saved!==null)drafts.set(c.ref,saved);
+    }catch{/* Use the default reply when storage is disabled. */}
+  }
   const draft=drafts.get(c.ref)??`Hi ${c.name.split(" ")[0]}, ${c.refund?`I’ve confirmed your ${money(c.amount)} refund for order #${c.ref}. It was issued once to your original payment method. Your reference is ${c.refund}.`:`We couldn’t approve the refund for order #${c.ref}. No refund has been issued. Please contact us if you have additional return details.`}`;
   return `<section class="reply"><h3>${ic("mail")}${closed?"Saved reply":"Reply to "+esc(c.name.split(" ")[0])}</h3>
    ${closed?`<p class="message">${esc(c.reply)}</p><div class="actions">${btn("copy","Copy reply","secondary","copy")}</div>`:
@@ -166,7 +188,7 @@ function renderCase(){
      </section>
      <div class="mobile-order">${image(c.product)}<span>${esc(products[c.product][0])}</span><b>${money(c.paid)}</b></div>
      ${panel(c)}${response(c)}
-     ${c.status==="uncertain"&&!badProof(c)?`<details class="advanced"><summary>Test a changed retry</summary><p>Make the simulated agent try ${money(c.amount+1)} while the payment is unconfirmed. Sentinel checks the existing payment lock.</p>${btn("drift","Try "+money(c.amount+1),"secondary","refresh")}</details>`:""}
+     ${c.status==="uncertain"&&!badProof(c)?`<details class="advanced"><summary>Try a different amount</summary><p>See what happens if the agent asks for one cent more before the original refund is confirmed.</p>${btn("drift","Try "+money(c.amount+1),"secondary","refresh")}</details>`:""}
     </div>
     ${details(c)}
    </div>`;
@@ -177,14 +199,20 @@ function render(){
   renderList();renderCase();
 }
 function openCase(ref) {
+  if(folder==="inbox"&&location.hash.startsWith("#order/"))history.replaceState(null,"","#order/"+ref);
   selected=ref;render();$("#workspace").classList.add("reading");
   main.focus({preventScroll:true});window.scrollTo(0,0);
 }
 function navigate(){
   if(modal.open)modal.close();
   const hash=location.hash.slice(1);
+  const direct=hash.startsWith("order/")?cases.find(c=>c.ref===hash.slice(6)):null;
   folder=Object.hasOwn(names,hash)?hash:"inbox";
   filter="open";$("#query").value="";
+  if(direct){
+    if(direct.status==="closed")filter="closed";
+    openCase(direct.ref);return;
+  }
   selected=visible()[0]?.ref||"";
   $("#workspace").classList.remove("reading");
   render();
@@ -257,7 +285,7 @@ async function request(data=null,recheck=false){
         history.replaceState(null,"","#inbox");folder="inbox";filter="open";$("#query").value="";
       }
       if(data.action==="close"){
-        drafts.delete(selected);filter="closed";
+        saveDraft(item(),null);filter="closed";
       }
       $("#workspace").classList.add("reading");
     }
@@ -299,7 +327,7 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("input",e=>{
   const field=e.target;
   if(field.name==="amount")updateAmount();
-  if(field.name==="reply")drafts.set(selected,field.value);
+  if(field.name==="reply")saveDraft(item(),field.value);
   if(field.name==="product")$("#create").elements.paid.value=(products[Number(field.value)][2]/100).toFixed(2);
 });
 document.addEventListener("submit",e=>{
@@ -328,7 +356,10 @@ document.addEventListener("click",async e=>{
   if(d.event)return inspect(c.events[Number(d.event)]);
   if(d.save)return download(c.events[Number(d.save)]);
   if(a==="dismiss")return modal.close();
-  if(a==="list")return $("#workspace").classList.remove("reading");
+  if(a==="list"){
+    if(location.hash.startsWith("#order/"))history.replaceState(null,"","#inbox");
+    return $("#workspace").classList.remove("reading");
+  }
   if(a==="new"&&products.length)return create();
   if(a==="reload"){recording=null;return request()}
   if(a==="clear"||a==="next"){
@@ -349,7 +380,7 @@ document.addEventListener("click",async e=>{
     catch{toast("Select the reply text to copy it.",true)}
   }
   if(a==="note")popup("Add internal note",`<form id="note">${field("Visible in this request’s activity",'<textarea autofocus name="note" rows="4" maxlength="1000" required></textarea>')}<button class="primary">Save note</button></form>`);
-  if(a==="policy")popup("Sandbox workspace",`<p>Use sample orders to review refunds. The Sentinel policy engine runs locally against a simulated payment ledger. No Stripe, AI or email requests are sent.</p>
+  if(a==="policy")popup("Refund sandbox",`<p>Sentinel protects customers from duplicate refunds when an AI agent loses a payment confirmation. Practice with sample orders here. Payments and replies stay local.</p>
     <h3>How to work a request</h3><p>Select a customer or create a request. Check a missing confirmation before retrying. For a new return, review the amount and confirm the refund. Save the reply to close the case.</p>
     <h3>Refund rules</h3><p>Up to $75 can be refunded directly. Above $75, review the request in Approvals. Over $200 is blocked. You can play both roles in this isolated workspace.</p>
     <p>Requests are saved locally for this browser. Use fictional data only.</p>${btn("dismiss","Got it","primary")}`);

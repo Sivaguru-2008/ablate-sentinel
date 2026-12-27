@@ -4,9 +4,31 @@
 
 Sentinel checks the payment record before a retry can move money again. Support teams get a decision and a receipt they can explain to the customer. Prompt filters can check the request’s wording. They cannot tell whether a payment service already acted on it.
 
-**Stripe Test Mode** · Unprotected **2 refunds / $30** · Protected **1 refund / $15** · [6/6 scenarios and 8 receipts](STRIPE_VERIFICATION.md)
+**Track:** `AI + Cybersecurity` · **Post-prompt execution safety for tool-using AI agents**
 
-[Watch the 2:54.52 demo](docs/media/Ablate-Sentinel.mp4) · [English captions](docs/media/Ablate-Sentinel.srt) · [December contributions](FORGEHACKS_CONTRIBUTIONS.md) · [Evidence](#evidence)
+| Proof point | Result |
+|---|---|
+| **Stripe Test Mode** | **6/6 scenarios** · Unprotected **2 refunds / $30** vs. Protected **1 refund / $15** · 7 authorized refunds ($105), 0 extras, **8 verified receipts** · [Read-back](STRIPE_VERIFICATION.md) |
+| **Live Gemini via MCP** | Unprotected **2 refunds ($30)** vs. Protected **1 refund ($15)** · Simulated billing · [Trajectory](benchmarks/results/live_gemini_mcp_results.json) |
+| **Frozen Baseline vs. Sentinel** | Core **4/5 → 5/5** · OOD **3/6 → 5/6** (1 honest concurrency trade-off) · [Comparison](BENCHMARK_RESULTS.md) |
+| **Tests & Build** | **130 passed, 2 skipped** (`70.10s`) · `ruff` clean · `ui` build clean · [Checklist](FINAL_SUBMISSION_CHECKLIST.md) |
+
+[Watch the 2:54.52 demo](docs/media/Ablate-Sentinel.mp4) · [English captions](docs/media/Ablate-Sentinel.srt) · [Devpost copy](DEVPOST_SUBMISSION.md) · [December contributions](FORGEHACKS_CONTRIBUTIONS.md) · [Evidence](#evidence)
+
+## Open the full workbench
+
+Use the combined workbench to try Sentinel refunds and Ablate order recovery in one local sandbox. From a checkout with Python 3.12, a virtual environment and Node.js installed, run the following commands in the repository root.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e .
+npm.cmd --prefix ui ci
+npm.cmd --prefix ui run build
+.\.venv\Scripts\python.exe -m ablate.workbench
+```
+
+Open [Agent workbench](http://127.0.0.1:18856/workbench) and choose **Review order**. Check the payment, inspect the evidence and close the request with a saved reply. **Workbench** returns to the next case. Under **Order safeguards**, run the same billing failure with and without protection, inspect a suspicious transfer or see how a manager’s edit survives recovery.
+
+The workbench stores sample refunds in `workbench-refunds.db` and order data in `.workbench-orders`. Each order test restores the sample order and policy settings. Order receipts last for the server session. The agent replays recorded calls where available and otherwise runs a script. The standalone inbox below uses a separate database.
 
 ## Start the refund inbox
 
@@ -20,7 +42,7 @@ python -m venv .venv
 
 On macOS or Linux, use `python3.12` and `.venv/bin/python`. Open [Refund inbox](http://127.0.0.1:18854/). Use fictional information only.
 
-1. Open Maya’s request. Select **Inspect lock** to see why billing is paused, then close the dialog and select **Check payment**. Open **View match** for the seven checks. **Test exact retry** replays the request so you can verify that the refund ID stays the same. Inspect the receipt, edit the reply and select **Save reply & close**.
+1. Open Maya’s request. Select **Why paused?** to see why billing is paused, then close the dialog and select **Check payment**. Open **View match** for the seven checks. **Test exact retry** replays the request so you can verify that the refund ID stays the same. Inspect the receipt, edit the reply and select **Save reply & close**.
 2. Use **New** to create a sample order. Enter a partial or full refund, review the amount and confirm. Select **Simulate a lost confirmation** to practice recovery.
 3. Open **Approvals** to review a refund above $75. The sandbox lets you perform both roles. Sentinel blocks amounts above $200. **Activity** shows the history for each request.
 4. Open [Protection](http://127.0.0.1:18854/#protection) to find open locks, approvals and failed checks. Select a customer to resume work or a decision to inspect its receipt. **Recorded tests** shows the separate Stripe Test Mode runs, Gemini tool calls with simulated billing and offline benchmark results.

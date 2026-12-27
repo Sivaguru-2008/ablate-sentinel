@@ -20,7 +20,7 @@ Deadline **27 December 2026, 10:30 PM IST** (12:00 PM EST). The [event overview]
 
 ## External gates
 
-- [x] Release branch `forgehacks/sentinel-2026` and baseline tag `v0.1-november-baseline` targeted to public repository [Sivaguru-2008/Ablate](https://github.com/Sivaguru-2008/Ablate/tree/forgehacks/sentinel-2026) (keeping default branch `main` unchanged).
+- [x] Release branch `forgehacks/sentinel-2026` (also pushed as default `main`) and baseline tag `v0.1-november-baseline` published to public repository [Sivaguru-2008/ablate-sentinel](https://github.com/Sivaguru-2008/ablate-sentinel).
 - [ ] Verify the release URL, source, README, media and tag from a signed-out session. Avoid changes to the default branch.
 - [ ] Authorize a video host and account. Upload the MP4, add captions and check public playback without sign-in from start to finish. Insert the verified address in Devpost and the README. A repository MP4 alone does not satisfy the event’s hosted-video requirement.
 - [ ] Confirm student status, team of one to four, age and consent where applicable, all members listed, no conflicting team submission and any October participation. Disclose prior work. Organizer clarification is drafted and unsent. No organizer approval is claimed.

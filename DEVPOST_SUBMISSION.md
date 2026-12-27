@@ -129,7 +129,7 @@ Full commit-by-commit audit trail: [`FORGEHACKS_CONTRIBUTIONS.md`](FORGEHACKS_CO
 
 ## Submission links
 
-- **GitHub Repository (submission branch):** `https://github.com/Sivaguru-2008/Ablate/tree/forgehacks/sentinel-2026`
+- **GitHub Repository:** `https://github.com/Sivaguru-2008/ablate-sentinel` (default branch `main` matches `forgehacks/sentinel-2026`)
 - **Baseline Comparison Tag:** `v0.1-november-baseline` (`a6d6024`)
 - **Demo Video (YouTube / Vimeo — public, 2:54.52):** `<INSERT_PUBLIC_VIDEO_URL_BEFORE_SUBMITTING>`
 - **Local video & captions:** `docs/media/Ablate-Sentinel.mp4` · `docs/media/Ablate-Sentinel.srt`
